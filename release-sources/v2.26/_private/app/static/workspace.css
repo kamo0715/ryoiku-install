@@ -1,0 +1,72 @@
+/* v2.26 workspace layer. Existing feature-specific CSS remains unchanged. */
+:root{--work-gutter:clamp(1rem,3vw,2.4rem);--work-radius:14px}
+.workspace-mast{background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:none}
+.workspace-nav{display:flex;flex-direction:column;align-items:stretch;gap:1rem;padding:1rem;max-inline-size:none}
+.workspace-nav .brand{color:var(--ink);font-size:1rem;gap:.6rem}
+.workspace-nav .brand small{color:var(--muted);opacity:1;margin-block-start:.25rem}
+.workspace-nav .brand-mark{background:#155d67;color:#fff;flex:none}
+.workspace-main-nav{display:grid;gap:.3rem}
+.workspace-main-nav a,.workspace-menu a{display:flex;align-items:center;min-block-size:46px;padding:.65rem .8rem;border-radius:9px;text-decoration:none;color:var(--ink);font-weight:650;font-size:.94rem;overflow-wrap:anywhere}
+.workspace-main-nav a:is(:hover,[aria-current="page"]),.workspace-menu a:hover{background:var(--accent-soft);color:var(--accent-strong)}
+.workspace-menu{margin:0;padding:.2rem 0;border-block-start:1px solid var(--line)}
+.workspace-menu summary{min-block-size:44px;cursor:pointer;font-weight:650;padding:.65rem .35rem;overflow-wrap:anywhere;color:var(--muted)}
+.workspace-menu nav{display:grid;gap:.2rem}
+.workspace-menu form{margin:.4rem}
+.workspace-menu button{inline-size:100%}
+.workspace-shell{inline-size:100%;max-inline-size:1120px;padding:var(--work-gutter);min-inline-size:0}
+.page-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-block-end:1.5rem}
+.page-intro p{margin-block-end:0}
+.page-kicker{color:var(--muted);font-size:.83rem;font-weight:700;margin-block:0 .4rem}
+.panel{border-radius:var(--work-radius);box-shadow:none}
+.panel>summary{cursor:pointer;font-weight:750;min-block-size:44px;align-content:center;overflow-wrap:anywhere}
+.panel[open]>summary{margin-block-end:1rem}
+.roster-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:1rem;justify-content:space-between}
+.roster-top .filter{flex:1 1 16rem;max-inline-size:24rem}
+.count-label{color:var(--muted);font-size:.85rem;font-weight:500;margin-inline-start:.4rem}
+.roster-list,.record-list{display:grid}
+.roster-row,.record-row{display:flex;align-items:center;gap:1rem;padding:1rem .35rem;color:var(--ink);border-block-end:1px solid var(--line);text-decoration:none;min-inline-size:0;min-block-size:64px;overflow-wrap:anywhere}
+.roster-row:last-child,.record-row:last-child{border-block-end:0}
+.roster-row:hover,.record-row:hover{background:var(--surface-2);text-decoration:none}
+.roster-avatar{display:grid;place-items:center;flex:none;inline-size:48px;block-size:48px;background:var(--accent-soft);color:var(--accent-strong);border-radius:12px;font-weight:800;font-size:1.2rem}
+.roster-info,.record-row>span:first-child,.record-card>a:first-child{flex:1;min-inline-size:0}
+.roster-info strong,.record-row strong{display:block;font-size:1.05rem;line-height:1.5;overflow-wrap:anywhere}
+.roster-info small,.record-row small{display:block;color:var(--muted);line-height:1.6}
+.roster-code{color:var(--muted);font-size:.8rem;overflow-wrap:anywhere;max-inline-size:9rem}
+.roster-open{color:var(--accent-strong);font-weight:750;white-space:nowrap}
+.compact-empty{padding:1.2rem;margin-block:1rem 0}
+.student-identity{display:flex;gap:1rem;align-items:center;margin-block-end:1.3rem}
+.student-identity>div{min-inline-size:0}
+.student-avatar{inline-size:64px;block-size:64px;font-size:1.65rem}
+.student-identity .muted{margin:0}
+.section-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;padding:.35rem;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-block-end:1.5rem}
+.section-nav a{display:grid;place-items:center;text-align:center;color:var(--muted);min-block-size:48px;border-radius:8px;padding:.5rem .25rem;text-decoration:none;font-size:.92rem;font-weight:700;overflow-wrap:anywhere}
+.section-nav a[aria-current="location"]{background:var(--accent-soft);color:var(--accent-strong);box-shadow:inset 0 -3px var(--accent)}
+.workspace-section{scroll-margin-block-start:1rem}
+.task-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin-block:1rem 1.5rem}
+.task-card{position:relative;display:flex;flex-direction:column;gap:.45rem;padding:1.15rem 2rem 1.15rem 1.15rem;min-block-size:150px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--work-radius);text-decoration:none;min-inline-size:0}
+.task-card:hover{border-color:var(--accent);background:var(--surface-2);text-decoration:none}
+.task-main{border:2px solid var(--accent);background:var(--accent-soft)}
+.task-symbol{display:grid;place-items:center;inline-size:36px;block-size:36px;border-radius:10px;font-size:1.5rem;line-height:1;background:var(--accent-soft);color:var(--accent-strong);font-weight:750}
+.task-main .task-symbol{background:#155d67;color:#fff}
+.task-card strong{font-size:1.08rem;overflow-wrap:anywhere}
+.task-card small{color:var(--muted);font-size:.85rem}
+.task-arrow{position:absolute;inset-inline-end:1rem;inset-block-start:1rem;color:var(--accent);font-size:1.5rem}
+.task-buttons{display:flex;flex-wrap:wrap;gap:.6rem}
+.record-card{flex-wrap:wrap}
+.record-card a:first-child{text-decoration:none;color:var(--ink);padding-block:.25rem}
+.record-row .status{flex:none;white-space:nowrap}
+.record-meta{flex-basis:100%;font-size:.8rem;color:var(--muted)}
+.record-meta summary{cursor:pointer;padding:.25rem}
+.step-nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem}
+.step-nav a{padding:.65rem .85rem;min-block-size:44px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-weight:700;text-decoration:none}
+.step-nav a:hover{background:var(--accent-soft)}
+.plan-export-menu,.activity-main-actions form{flex-basis:100%}
+.workspace-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea){font-size:1rem;min-block-size:48px}
+.workspace-shell label{font-size:.95rem}
+.workspace-shell .button,.workspace-shell button,.workspace-shell .advanced-options>summary{min-block-size:48px}
+.workspace-shell :is(h1,h2,h3,summary,button,.button){overflow-wrap:anywhere}
+.workspace-shell .handoff-overview-grid{gap:.7rem}
+@media(min-width:1000px){.workspace-layout{min-block-size:100vh;display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:1fr auto;align-items:start}.workspace-layout .workspace-mast{grid-column:1;grid-row:1/3;position:sticky;inset-block-start:0;min-block-size:100vh;max-block-size:100vh;overflow:auto;border-inline-end:1px solid var(--line);border-block-end:0}.workspace-layout .workspace-shell{grid-column:2;grid-row:1}.workspace-layout .site-footer{grid-column:2;grid-row:2;min-inline-size:0}.workspace-layout .workspace-nav{min-block-size:100vh;padding:1.3rem .9rem;gap:1.2rem}.workspace-account{margin-block-start:auto}}
+@media(max-width:999px){.workspace-nav{gap:.5rem;padding:.8rem 1rem}.workspace-main-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-menu summary{padding:.5rem}.workspace-menu{padding:0}}
+@media(max-width:700px){.workspace-shell{padding:1rem .9rem 2rem}.task-grid{grid-template-columns:1fr;gap:.6rem}.task-card{min-block-size:92px;display:grid;grid-template-columns:42px minmax(0,1fr);gap:.25rem .75rem;padding:.9rem 2rem .9rem .9rem}.task-symbol{grid-row:1/3;align-self:center}.task-card small{grid-column:2}.task-arrow{inset-block-start:50%;transform:translateY(-50%)}.section-nav{grid-template-columns:repeat(2,minmax(0,1fr));margin-block-end:1rem}.student-avatar{inline-size:52px;block-size:52px}.roster-row,.record-row{gap:.55rem}.roster-code{display:none}.roster-open{font-size:.82rem}.record-card>a:first-child{flex-basis:100%}.record-row .status{font-size:.75rem}.page-intro>.button,.task-buttons,.task-buttons .button{inline-size:100%}.step-nav a{flex:1 1 auto;justify-content:center;font-size:.86rem;padding:.5rem}}
+@media print{.workspace-layout{display:block}.section-nav,.step-nav,.task-grid,.task-buttons{display:none!important}.workspace-shell{max-inline-size:100%;padding:0}}

@@ -450,7 +450,13 @@ def get_plan(pid):
 
 def plans_for_child(cid):
     with conn() as c: rows=c.execute('SELECT id,child_id,support_id,provider,model,author_id,created_at,status,content FROM plans WHERE child_id=? ORDER BY id DESC',(cid,)).fetchall()
-    return [{**{k:v for k,v in dict(x).items() if k!='content'}, 'curriculum_label':dec(x['content']).get('curriculum_label','Minecraft')} for x in rows]
+    result=[]
+    for x in rows:
+        data=dec(x['content'])
+        result.append({**{k:v for k,v in dict(x).items() if k!='content'},
+                       'curriculum_label':data.get('curriculum_label','Minecraft'),
+                       'activity_title':data.get('title') or data.get('curriculum_label','Minecraft')})
+    return result
 
 def save_plan(pid,content,note):
     with conn() as c: c.execute("UPDATE plans SET content=?,review_note=?,status='saved',approved_by=NULL,approved_at=NULL,revised_at=? WHERE id=?",

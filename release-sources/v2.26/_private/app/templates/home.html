@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<div class="page-intro"><div><p class="page-kicker">職員ホーム</p><h1>利用者を選ぶ</h1><p class="muted">利用者を選ぶと、今日の支援・引き継ぎ・計画を確認できます。</p></div><a class="button primary" href="/children/new">＋ 利用者を登録</a></div>
+{% if children %}
+<section class="panel roster-panel"><div class="roster-top"><h2>利用者一覧 <span class="count-label">{{total}}人</span></h2><div class="filter"><label for="filter">利用者を探す<input id="filter" type="search" enterkeyhint="search" autocomplete="off" placeholder="氏名・管理番号・学年で検索"></label><p id="filter-count" class="muted search-count" role="status" aria-live="polite"></p></div></div>
+<div class="roster-list">{% for c in children %}<a class="child roster-row" data-search="{{(c.data.name ~ ' ' ~ c.code ~ ' ' ~ (c.data.grade or ''))|lower}}" href="/children/{{c.id}}"><span class="roster-avatar" aria-hidden="true">{{(c.data.name or '利')[:1]}}</span><span class="roster-info"><strong>{{c.data.name}}</strong><small>{{c.data.grade or '学年未設定'}}{% if c.data.age_band %} ・ {{c.data.age_band}}{% endif %}</small></span><span class="roster-code">{{c.code}}</span><span class="roster-open">開く ›</span></a>{% endfor %}</div>
+<p class="empty compact-empty" data-empty-roster hidden>一致する利用者がいません。検索条件を変更してください。</p></section>
+{% else %}<div class="empty"><h2>まだ利用者が登録されていません</h2><p>最初に利用者を登録すると支援計画を管理できます。</p><a href="/children/new" class="button primary">利用者を登録する</a></div>{% endif %}
+<details class="panel"><summary>はじめて使う方へ</summary><p>利用者の登録後、個別支援計画を入力してください。日々は「今日の支援」から活動作成・1日の流れの出力・引き継ぎの更新ができます。</p></details>
+{% endblock %}
