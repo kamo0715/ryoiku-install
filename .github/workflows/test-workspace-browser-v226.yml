@@ -1,0 +1,40 @@
+name: Verify v2.26 real browser workspace
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'release-sources/v2.26/**'
+      - 'tests/workspace_browser_v226.py'
+      - '.github/workflows/test-workspace-browser-v226.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  responsive-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Assemble app from release source
+        run: cd docker-lan-v2.26 && ./prepare.sh
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright uvicorn
+          if ! command -v google-chrome && ! command -v chromium && ! command -v chromium-browser; then
+            python -m playwright install --with-deps chromium
+          fi
+      - name: Check responsive UI on 360, 390, 820 and 1280 pixels
+        run: python tests/workspace_browser_v226.py
+      - name: Save fictional workspace screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2.26-workspace-screens
+          path: workspace-screens/
+          if-no-files-found: ignore

@@ -68,7 +68,9 @@ def build(path: Path, output_root: Path):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--out',type=Path,default=Path('dist/legacy'));args=ap.parse_args()
-    scripts=sorted(ROOT.glob('install-ryoiku-v*.sh'))+sorted(ROOT.glob('update-ryoiku-v*.sh'))
+    candidates=sorted(ROOT.glob('install-ryoiku-v*.sh'))+sorted(ROOT.glob('update-ryoiku-v*.sh'))
+    # Only historical self-contained scripts (v2.2–v2.8). Public wget launchers are handled separately.
+    scripts=[p for p in candidates if re.fullmatch(r'(?:install|update)-ryoiku-v2\.[2-8]\.sh',p.name)]
     if not scripts: raise RuntimeError('No historical installers found')
     for script in scripts:build(script,args.out)
     patch=ROOT/'release-sources'/'ryoiku-v2.9-litalico-mapping-patch.zip'

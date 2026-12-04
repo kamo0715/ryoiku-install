@@ -9,19 +9,19 @@
 - 利用者の画面を「今日の支援」「個別支援計画」「カリキュラム」「基本情報」に分離し、日常操作を優先。
 - 引き継ぎ・複数活動生成・日別帳票・下書き・PDF転記・AI設定・職員管理・ログ・復元を維持。
 - 管理者メニューを折りたたみ、PC・タブレット・スマートフォンに対応。DBスキーマ変更なし。
-- v2.26のReleaseは専用ワークフローのテスト通過後に公開されます。
+- [v2.26 Release（Docker完全版・ロリポップ完全版・差分）](https://github.com/kamo0715/ryoiku-install/releases/tag/v2.26)
 
-## v2.25をwgetで導入（旧版・GitHubトークン不要）
+## 最新v2.26をwgetで導入（GitHubトークン不要）
 
-生徒情報に引き継ぎ情報を独立して追加した最新版です。Ubuntu Server / AMD64 / Docker Compose v2で、公開GitHub Releaseの固定SHA-256を検証してから導入します。
+Ubuntu Server / AMD64 / Docker Compose v2向け。公開ReleaseのZIPを固定SHA-256で検証し、既存のデータボリューム・LAN設定を引き継いで更新します。
 
 ```bash
 cd ~
-wget -qO install-ryoiku-v2.25-wget.sh https://raw.githubusercontent.com/kamo0715/ryoiku-install/main/install-ryoiku-v2.25-wget.sh
-bash install-ryoiku-v2.25-wget.sh
+wget -O install-ryoiku-v2.26-wget.sh https://raw.githubusercontent.com/kamo0715/ryoiku-install/main/install-ryoiku-v2.26-wget.sh
+bash install-ryoiku-v2.26-wget.sh
 ```
 
-ZIPの取得と検証だけなら `bash install-ryoiku-v2.25-wget.sh --download-only` です。新しいDockerイメージを先にビルドし、検証できた旧療育アプリコンテナだけを入れ替えます。既存のLAN設定（v2.24～v2.20）と永続Dockerボリュームを維持し、他のコンテナには触れません。事前にSQLite DBと暗号化キーをまとめてバックアップしてください。HTTP版の検証には架空データのみ使用してください。
+取得・検証だけの場合は `bash install-ryoiku-v2.26-wget.sh --download-only`。更新前にDBと暗号化キーをバックアップしてください。HTTPのLANテスト環境には実在する児童・生徒の情報を入力しないでください。
 
 ## バージョン別ダウンロード（GitHub Releases）
 
