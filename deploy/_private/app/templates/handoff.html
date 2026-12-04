@@ -1,14 +1,14 @@
 {% extends "base.html" %}{% block content %}
 <a href="/children/{{child.id}}" class="back">← {{child.data.name}} の生徒情報へ戻る</a>
 <div class="workflow-header">
-  <div class="eyebrow">生徒情報 ・ 申し送り</div>
+  <p class="page-kicker">生徒情報 ・ 申し送り</p>
   <h1>引き継ぎ情報</h1>
   <p>{{child.data.name}}（{{child.data.grade or '学年未設定'}}）</p>
-  <p class="muted">いま取り組んでいること、進み具合、次回の予定を職員間で共有します。<strong>カリキュラムや個別支援計画の項目は増えません。</strong></p>
+  <p class="muted">次の職員に、いまの活動と次回することを伝えます。<strong>カリキュラムや個別支援計画の項目は増えません。</strong></p><nav class="step-nav" aria-label="引き継ぎ操作"><a href="#handoff-form-heading">記録を更新</a><a href="#handoff-history-heading">履歴を見る</a></nav>
 </div>
 {% if saved %}<div class="notice" role="status">引き継ぎ情報を保存しました。生徒情報にも最新の内容が表示されます。</div>{% endif %}
-<section class="panel" aria-labelledby="handoff-latest-heading">
-  <div class="topline small"><h2 id="handoff-latest-heading">現在の引き継ぎ</h2>{% if latest %}<span class="pill">{{latest.state_label}}</span>{% endif %}</div>
+<details class="panel" aria-labelledby="handoff-latest-heading" {% if saved %}open{% endif %}>
+  <summary id="handoff-latest-heading">現在の引き継ぎ {% if latest %}・{{latest.state_label}}{% endif %}</summary>
   {% if latest %}
     <p class="handoff-byline">更新：{{latest.updated_jst}}（JST）／{{latest.author_username}}</p>
     <div class="handoff-overview-grid">
@@ -17,7 +17,7 @@
       {% endfor %}
     </div>
   {% else %}<p class="muted">まだ登録されていません。下の入力欄から、最初の引き継ぎ情報を記録できます。</p>{% endif %}
-</section>
+</details>
 <section class="panel" aria-labelledby="handoff-form-heading">
   <h2 id="handoff-form-heading">{{'引き継ぎを更新する' if latest else '引き継ぎを新しく記録する'}}</h2>
   <p class="muted">前回の内容を引き継いでいます。変更したところを更新して「保存」を押してください。保存するたびに履歴が1件追加されます。下書きは作成しません。</p>
@@ -50,8 +50,8 @@
     <div class="workflow-submit"><button class="primary" type="submit">更新内容を保存する</button><a class="button secondary" href="/children/{{child.id}}">生徒情報へ戻る</a></div>
   </form>
 </section>
-<section class="panel" aria-labelledby="handoff-history-heading">
-  <div class="topline small"><h2 id="handoff-history-heading">更新履歴</h2><span class="muted">全{{total}}件</span></div>
+<details class="panel" aria-labelledby="handoff-history-heading" {% if history_page>1 %}open{% endif %}>
+  <summary id="handoff-history-heading">更新履歴（全{{total}}件）</summary>
   <p class="muted">過去の記録は編集・上書きせずに保持します。更新担当者と日時を確認できます。</p>
   {% if history %}
     <div class="handoff-history">{% for entry in history %}
@@ -67,5 +67,5 @@
       {% if history_page*20<total %}<a class="button secondary" href="?page={{history_page+1}}">古い履歴 →</a>{% endif %}
     </nav>
   {% else %}<p class="muted">履歴はありません。</p>{% endif %}
-</section>
+</details>
 {% endblock %}
