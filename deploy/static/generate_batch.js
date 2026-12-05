@@ -13,7 +13,7 @@
     const kind = row.querySelector('[data-batch-kind-field]');
     if (kind) kind.hidden = !other;
     const custom=row.querySelector('[name^="batch_custom_"]');
-    if(custom)custom.required=other && row.querySelector('[name^="batch_kind_"]')?.value==='other';
+    if(custom){custom.required=other && row.querySelector('[name^="batch_kind_"]')?.value==='other';}
     const edition = row.querySelector('[name^="batch_edition_"]')?.closest('label');
     if (edition) edition.hidden = other;
   };

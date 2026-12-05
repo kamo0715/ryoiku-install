@@ -568,7 +568,8 @@ def _editor_values(form,mode):
         for key in ('enabled',*BATCH_INPUT_FIELDS))
     if mode=='batch':keys=(*keys,'batch_consented')
     # Bound reflected input; ordinary inputs are preserved exactly, including whitespace.
-    return {key:str(form.get(key,''))[:8000] for key in keys}
+    defaults={'activity_mode':'minecraft','kind_code':'other','duration':'45','after_generate':'detail'} if mode=='single' else {}
+    return {key:str(form.get(key,defaults.get(key,'')))[:8000] for key in keys if key in form or key in defaults}
 
 def _curriculum_editor(request,cid,sup,form,mode,message=None,errors=None,failed_rows=None):
     existing=[get_plan(x['id']) for x in plans_for_child(cid)[:40]]
