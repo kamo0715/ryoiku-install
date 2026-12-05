@@ -2,7 +2,21 @@
 
 小学校高学年〜高校生の放課後等デイサービス等における、個別支援計画・支援活動・日別スケジュール・帳票を扱うWebアプリです。
 
-**最新ソース: v2.27** （v2.18の匿名化強化、v2.19の児童・生徒用日別帳票、v2.20の高学年〜高校生向けレイアウトを含む）
+**最新ソース: v2.28** （v2.18の匿名化強化、v2.19の児童・生徒用日別帳票、v2.20の高学年〜高校生向けレイアウトを含む）
+
+## v2.28 — スマートフォン・タブレット操作改善
+
+- 下部ナビゲーション、固定フォーム操作、タッチ領域と入力手順を改善。
+- 画面回転・キーボード・エラー位置への移動を考慮。PDF操作案内を追加。
+- HTTPSホーム画面追加用マニフェスト（オフライン利用・個人情報キャッシュなし）。
+- [v2.28 リリース](https://github.com/kamo0715/ryoiku-install/releases/tag/v2.28) の公開はCI成功後。公開後は次のコマンドで導入できます。
+
+```bash
+cd ~
+wget -O install-ryoiku-v2.28-wget.sh https://github.com/kamo0715/ryoiku-install/releases/download/v2.28/install-ryoiku-v2.28-wget.sh && bash install-ryoiku-v2.28-wget.sh
+```
+
+更新前にDB・暗号鍵のバックアップを取得してください。HTTP LAN版は架空データのみ。v2.27の既存機能は維持します。
 
 ## v2.27 — カリキュラム作成のエラー復旧
 
@@ -15,7 +29,7 @@
 - 管理者メニューを折りたたみ、PC・タブレット・スマートフォンに対応。DBスキーマ変更なし。
 - [v2.26 Release（Docker完全版・ロリポップ完全版・差分）](https://github.com/kamo0715/ryoiku-install/releases/tag/v2.26)
 
-## 最新v2.27をwgetで導入（GitHubトークン不要）
+## 旧v2.27をwgetで導入（GitHubトークン不要）
 
 ```bash
 cd ~

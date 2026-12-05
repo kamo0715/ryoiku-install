@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "療育カリキュラム管理",
+  "short_name": "療育管理",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#154d60",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/static/ryoiku-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
