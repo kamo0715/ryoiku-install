@@ -15,17 +15,14 @@
 - 管理者メニューを折りたたみ、PC・タブレット・スマートフォンに対応。DBスキーマ変更なし。
 - [v2.26 Release（Docker完全版・ロリポップ完全版・差分）](https://github.com/kamo0715/ryoiku-install/releases/tag/v2.26)
 
-## 最新v2.26をwgetで導入（GitHubトークン不要）
-
-Ubuntu Server / AMD64 / Docker Compose v2向け。公開ReleaseのZIPを固定SHA-256で検証し、既存のデータボリューム・LAN設定を引き継いで更新します。
+## 最新v2.27をwgetで導入（GitHubトークン不要）
 
 ```bash
 cd ~
-wget -O install-ryoiku-v2.26-wget.sh https://raw.githubusercontent.com/kamo0715/ryoiku-install/main/install-ryoiku-v2.26-wget.sh
-bash install-ryoiku-v2.26-wget.sh
+wget -O install-ryoiku-v2.27-wget.sh https://raw.githubusercontent.com/kamo0715/ryoiku-install/main/install-ryoiku-v2.27-wget.sh && bash install-ryoiku-v2.27-wget.sh
 ```
 
-取得・検証だけの場合は `bash install-ryoiku-v2.26-wget.sh --download-only`。更新前にDBと暗号化キーをバックアップしてください。HTTPのLANテスト環境には実在する児童・生徒の情報を入力しないでください。
+公開ReleaseのZIPをSHA-256で検証してから更新します。既存のDockerデータボリューム・LAN設定を引き継ぎます。更新前にDBと暗号化キーをバックアップしてください。HTTP環境では架空データのみ使用してください。
 
 ## バージョン別ダウンロード（GitHub Releases）
 
