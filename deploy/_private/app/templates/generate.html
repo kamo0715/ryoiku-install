@@ -1,4 +1,14 @@
 {% extends "base.html" %}{% block content %}
+{% set recovery=editor_mode|default('') %}
+{% set vals=editor_values|default({}) %}
+{% set errors=editor_errors|default({}) %}
+{% set selected_combine=editor_combine|default([]) %}
+{% set failed_rows=editor_failed_rows|default([]) %}
+{% macro saved(name,default='') %}{{vals.get(name,default) if recovery else default}}{% endmacro %}
+<div id="curriculum-recovery" data-recovery-mode="{{recovery}}" data-field-errors="{{errors|tojson|forceescape}}" data-failed-rows="{{failed_rows|tojson|forceescape}}"></div>
+{% if recovery %}<div class="notice" role="status">入力した内容を引き継ぎました。{% if errors %}赤い欄を修正してください。{% elif message %}入力内容はそのままで再試行できます。{% endif %} 作成途中の内容はデータベースに保存されません。</div>{% endif %}
+<link rel="stylesheet" href="/static/curriculum_recovery.css?v=2.27">
+
 <a class="back" href="/children/{{child.id}}">← {{child.data.name}} の詳細へ</a>
 <div class="workflow-header">
 <p class="page-kicker">{{child.data.name}} の支援</p>
@@ -18,31 +28,31 @@
 <form action="/children/{{child.id}}/generate-batch" method="post" id="batch-generate-form" class="stack">
 <input type="hidden" name="_csrf" value="{{csrf}}">
 {% for i in range(1,max_day_plans+1) %}
-<details class="editing stack batch-activity-card" {% if i<=2 %}open{% endif %} data-batch-row>
+<details class="editing stack batch-activity-card" {% if (recovery=='batch' and vals.get('batch_enabled_'~i)=='yes') or (recovery!='batch' and i<=2) %}open{% endif %} data-batch-row>
 <summary class="batch-summary"><span class="batch-number">{{i}}</span><strong data-batch-summary-label>活動 {{i}} の内容</strong><small>タップして編集</small></summary>
-<label class="check batch-enable"><input type="checkbox" name="batch_enabled_{{i}}" value="yes" {% if i<=2 %}checked{% endif %} data-batch-enabled><span>生成する活動に含める</span></label>
+<label class="check batch-enable"><input type="checkbox" name="batch_enabled_{{i}}" value="yes" {% if (recovery=='batch' and vals.get('batch_enabled_'~i)=='yes') or (recovery!='batch' and i<=2) %}checked{% endif %} data-batch-enabled><span>生成する活動に含める</span></label>
 <div class="two">
 <label>活動の種類
-<select name="batch_mode_{{i}}" data-batch-mode><option value="minecraft" {% if i==1 %}selected{% endif %}>Minecraft</option><option value="other" {% if i!=1 %}selected{% endif %}>Minecraft以外</option></select></label>
+<select name="batch_mode_{{i}}" data-batch-mode><option value="minecraft" {% if (recovery=='batch' and vals.get('batch_mode_'~i)=='minecraft') or (recovery!='batch' and i==1) %}selected{% endif %}>Minecraft</option><option value="other" {% if (recovery=='batch' and vals.get('batch_mode_'~i)=='other') or (recovery!='batch' and i!=1) %}selected{% endif %}>Minecraft以外</option></select></label>
 <label data-batch-kind-field>Minecraft以外のジャンル
 <select name="batch_kind_{{i}}">
-{% for group,items in category_groups.items() %}<optgroup label="{{group}}">{% for code,label in items.items() %}<option value="{{code}}">{{label}}</option>{% endfor %}</optgroup>{% endfor %}
+{% for group,items in category_groups.items() %}<optgroup label="{{group}}">{% for code,label in items.items() %}<option value="{{code}}" {% if recovery=='batch' and vals.get('batch_kind_'~i)==code %}selected{% endif %}>{{label}}</option>{% endfor %}</optgroup>{% endfor %}
 </select></label>
-<label>活動テーマ（任意）<input name="batch_theme_{{i}}" maxlength="200" placeholder="例：役割分担・タイピング・買い物" data-batch-theme></label>
-<label>活動時間（分）<input name="batch_duration_{{i}}" type="number" min="15" max="180" value="30" data-batch-duration></label>
-</div><details class="advanced-options"><summary>詳細設定（必要な場合だけ）</summary><div class="two"><label data-batch-advanced-field>自由入力の活動ジャンル（「その他」選択時）<input name="batch_custom_{{i}}" maxlength="80" placeholder="例：防災訓練"></label>
-<label data-batch-advanced-field>Minecraftの種類（任意）<input name="batch_edition_{{i}}" maxlength="100" placeholder="例：教育版、Java版"></label>
-<label data-batch-advanced-field>参加人数・形式（任意）<input name="batch_group_size_{{i}}" maxlength="100" placeholder="個別、小集団"></label>
-<label data-batch-advanced-field>活動場所（任意）<input name="batch_place_{{i}}" maxlength="150" placeholder="例：プレイルーム"></label>
-</div><label>材料・機材（任意）<input name="batch_materials_{{i}}" maxlength="300" placeholder="例：端末、画用紙、タイマー"></label>
-<label>希望や配慮（任意）<textarea name="batch_preferences_{{i}}" rows="2" maxlength="1000" placeholder="例：短い工程と休憩を組み合わせる"></textarea></label></details>
+<label>活動テーマ（任意）<input name="batch_theme_{{i}}" value="{{vals.get('batch_theme_'~i,'')}}" maxlength="200" placeholder="例：役割分担・タイピング・買い物" data-batch-theme></label>
+<label>活動時間（分）<input name="batch_duration_{{i}}" type="number" min="15" max="180" value="{{vals.get('batch_duration_'~i,'30') if recovery=='batch' else '30'}}" data-batch-duration></label>
+</div><details class="advanced-options"><summary>詳細設定（必要な場合だけ）</summary><div class="two"><label data-batch-advanced-field>自由入力の活動ジャンル（「その他」選択時）<input name="batch_custom_{{i}}" value="{{vals.get('batch_custom_'~i,'')}}" maxlength="80" placeholder="例：防災訓練"></label>
+<label data-batch-advanced-field>Minecraftの種類（任意）<input name="batch_edition_{{i}}" value="{{vals.get('batch_edition_'~i,'')}}" maxlength="100" placeholder="例：教育版、Java版"></label>
+<label data-batch-advanced-field>参加人数・形式（任意）<input name="batch_group_size_{{i}}" value="{{vals.get('batch_group_size_'~i,'')}}" maxlength="100" placeholder="個別、小集団"></label>
+<label data-batch-advanced-field>活動場所（任意）<input name="batch_place_{{i}}" value="{{vals.get('batch_place_'~i,'')}}" maxlength="150" placeholder="例：プレイルーム"></label>
+</div><label>材料・機材（任意）<input name="batch_materials_{{i}}" value="{{vals.get('batch_materials_'~i,'')}}" maxlength="300" placeholder="例：端末、画用紙、タイマー"></label>
+<label>希望や配慮（任意）<textarea name="batch_preferences_{{i}}" rows="2" maxlength="1000" placeholder="例：短い工程と休憩を組み合わせる">{{vals.get('batch_preferences_'~i,'')}}</textarea></label></details>
 {% if i > 2 %}<button class="button secondary batch-remove" type="button" data-remove-batch-row>この活動を外す</button>{% endif %}
 </details>
 {% endfor %}
 <button class="button secondary" type="button" id="add-batch-activity">＋ 活動を追加する</button>
 <p class="notice compact-notice" id="batch-selection-status" role="status" aria-live="polite">最初の2件が選択されています。チェックの順（1→8）で1日の流れに追加します。</p>
 <details class="advanced-options"><summary>AIに送る情報・プライバシーについて</summary><p>外部AIには利用者・学校名・原文・自由入力を送らず、活動の分類と支援方法の固定表現だけを使用します。送信前には全件確認が必要です。デモモードでは外部AIへ接続しません。</p></details>
-<label class="check"><input type="checkbox" name="batch_consented" value="yes" required><span>すべての活動の情報管理ルールと外部AIへの送信可否を確認しました。</span></label>
+<label class="check"><input type="checkbox" name="batch_consented" value="yes" {% if vals.get('batch_consented')=='yes' %}checked{% endif %} required><span>すべての活動の情報管理ルールと外部AIへの送信可否を確認しました。</span></label>
 <div class="workflow-submit"><button type="submit" class="primary full" id="batch-generate-submit">選んだ活動をまとめて生成 → 1日の流れへ</button></div>
 <p class="muted">生成がすべて成功したときだけ活動を保存します。未完成の活動は保存しません。作成後は必ず職員が内容と安全面を確認してください。</p>
 </form>
@@ -51,41 +61,41 @@
 <div class="workflow-panel" id="flow-mode-single" data-workflow-panel="single">
 <div class="notice compact-notice">参照する個別支援計画：<strong>{{('第' ~ sup.version ~ '版') if sup else '未登録（仮案）'}}</strong> ／ AI：<strong>{{provider}} / {{model}}</strong>
 {% if provider=='demo' %}<p><strong>デモモード：</strong> AIサービスには接続せず、固定の動作確認用サンプルを作成します。</p>{% endif %}</div>
-<form method="post" class="panel stack" id="genform" data-focus-by-group="{{category_focus|tojson|forceescape}}" data-safety-by-group="{{category_safety|tojson|forceescape}}"><input type="hidden" name="_csrf" value="{{csrf}}">
+<form method="post" action="/children/{{child.id}}/generate" class="panel stack" id="genform" data-focus-by-group="{{category_focus|tojson|forceescape}}" data-safety-by-group="{{category_safety|tojson|forceescape}}"><input type="hidden" name="_csrf" value="{{csrf}}">
 <div class="form-heading"><h2>1. 活動を選ぶ</h2><p class="muted">「Minecraft以外」では、大分類から学習・SST・生活・運動・創作などを選び、さらに詳細な活動を選択できます。</p></div>
 <div class="two"><label>活動の種類 <span class="required">必須</span><select name="activity_mode" id="activity_mode" required>
-<option value="minecraft">Minecraft</option><option value="other">Minecraft以外</option></select></label>
+<option value="minecraft" {% if vals.get('activity_mode')=='minecraft' %}selected{% endif %}>Minecraft</option><option value="other" {% if vals.get('activity_mode')=='other' %}selected{% endif %}>Minecraft以外</option></select></label>
 </div>
 <div id="kind_wrap" class="two">
-<label>大分類<select id="kind_group" aria-label="カリキュラムの大分類">{% for group in category_groups %}<option value="{{group}}">{{group}}</option>{% endfor %}</select></label>
+<label>大分類<select id="kind_group" aria-label="カリキュラムの大分類">{% for group in category_groups %}<option value="{{group}}" {% if vals.get('kind_code') in category_groups[group] %}selected{% endif %}>{{group}}</option>{% endfor %}</select></label>
 <label>詳細分類<select name="kind_code" id="kind_code" aria-label="カリキュラムの詳細分類">
-{% for group, items in category_groups.items() %}{% for code,label in items.items() %}<option data-group="{{group}}" value="{{code}}">{{label}}</option>{% endfor %}{% endfor %}
+{% for group, items in category_groups.items() %}{% for code,label in items.items() %}<option data-group="{{group}}" value="{{code}}" {% if vals.get('kind_code')==code %}selected{% endif %}>{{label}}</option>{% endfor %}{% endfor %}
 </select></label></div>
 <div id="category_hint" class="notice" hidden><strong>活動分類のヒント：</strong><span id="category_hint_text">詳細な活動を選択してください。</span><p class="muted">分類は活動を探しやすくする便宜的なもので、5領域との関連は本人の個別支援計画に基づいて判断します。</p></div>
-<label id="custom_wrap">自由入力の活動ジャンル名<input name="custom_activity" id="custom_activity" maxlength="80" placeholder="例：防災訓練・水遊び・買い物練習"></label>
-<label id="edition_wrap">Minecraftの種類（任意）<input name="edition" placeholder="例：教育版、Java版、統合版"></label>
+<label id="custom_wrap">自由入力の活動ジャンル名<input name="custom_activity" value="{{vals.get('custom_activity','')}}" id="custom_activity" maxlength="80" placeholder="例：防災訓練・水遊び・買い物練習"></label>
+<label id="edition_wrap">Minecraftの種類（任意）<input name="edition" value="{{vals.get('edition','')}}" placeholder="例：教育版、Java版、統合版"></label>
 <div class="form-heading"><h2>2. 時間とテーマを決める</h2></div>
-<div class="two"><label>今回の活動テーマ<input name="theme" placeholder="空欄なら活動案をAIが提案"></label>
-<label>活動時間 <span class="required">必須</span><input name="duration" type="number" min="15" max="180" value="45" required></label>
-</div><details class="advanced-options"><summary>人数・場所・材料・配慮を設定（任意）</summary><div class="two"><label>参加人数・形式<input name="group_size" placeholder="例：個別・小集団3人"></label>
-<label>活動場所<input name="activity_place" placeholder="例：プレイルーム・屋外・調理室"></label></div>
-<label>利用可能な材料・機材<input name="available_materials" placeholder="例：画用紙、工作道具、タブレット、タイマー"></label>
-<label>その他の希望や配慮<textarea name="preferences" rows="4" placeholder="例：活動を複数の短い工程に分けたい"></textarea></label></details>
+<div class="two"><label>今回の活動テーマ<input name="theme" value="{{vals.get('theme','')}}" placeholder="空欄なら活動案をAIが提案"></label>
+<label>活動時間 <span class="required">必須</span><input name="duration" type="number" min="15" max="180" value="{{vals.get('duration','45') if recovery=='single' else '45'}}" required></label>
+</div><details class="advanced-options"><summary>人数・場所・材料・配慮を設定（任意）</summary><div class="two"><label>参加人数・形式<input name="group_size" value="{{vals.get('group_size','')}}" placeholder="例：個別・小集団3人"></label>
+<label>活動場所<input name="activity_place" value="{{vals.get('activity_place','')}}" placeholder="例：プレイルーム・屋外・調理室"></label></div>
+<label>利用可能な材料・機材<input name="available_materials" value="{{vals.get('available_materials','')}}" placeholder="例：画用紙、工作道具、タブレット、タイマー"></label>
+<label>その他の希望や配慮<textarea name="preferences" rows="4" placeholder="例：活動を複数の短い工程に分けたい">{{vals.get('preferences','')}}</textarea></label></details>
 <details class="advanced-options"><summary>入力のヒントを見る</summary><p><strong>未入力でも進められます。</strong> 活動テーマ・手順・観察方法などの仮案はAIが提案します。ただし、児童の特性・診断・家族の意向・個別支援計画の正式目標を推測で確定しません。</p></details>
 <details class="advanced-options"><summary>AI送信前の安全確認について</summary><strong>個人情報・情報管理の確認</strong>
 <p>外部AIには個別支援計画の原文・氏名・学校の実名・連絡先・診断名・家庭状況・自由記述を送信しません。児童A・学校Aなどの仮表示を使い、2択・指差し・タイマーなど具体的な支援の方法を固定語彙で残してから、職員がプレビューを確認して送信します。</p>
 <p>活動テーマ・場所などの自由記述の原文は外部AIに送りません。生成後に個別支援計画の原文と職員が照合してください。仮表示・情報最小化は、法的な匿名加工情報を保証しません。</p></details>
-<label class="check"><input type="checkbox" name="consent" value="yes" required><span>事業所の情報管理ルール上、この情報を選択中のAIへ送信してよいことを確認しました。</span></label>
+<label class="check"><input type="checkbox" name="consent" value="yes" {% if vals.get('consent')=='yes' %}checked{% endif %} required><span>事業所の情報管理ルール上、この情報を選択中のAIへ送信してよいことを確認しました。</span></label>
 {% if recent_plans %}
 <details class="advanced-options"><summary>新しい活動に保存済みの活動も組み合わせる（任意）</summary>
 <p class="muted">チェックした活動を新しく生成する活動と同じ1日の予定に組み込みます。次の画面で時間と順番を変更できます。ここで選んだ計画は外部AIへ送信しません。</p>
-{% for p in recent_plans %}<label class="check"><input type="checkbox" name="combine_plan_ids" value="{{p.id}}"><span>{{p.data.title or '活動計画 #' ~ p.id}}（#{{p.id}}）</span></label>{% endfor %}
+{% for p in recent_plans %}<label class="check"><input type="checkbox" name="combine_plan_ids" value="{{p.id}}" {% if p.id|string in selected_combine %}checked{% endif %}><span>{{p.data.title or '活動計画 #' ~ p.id}}（#{{p.id}}）</span></label>{% endfor %}
 </details>
 {% endif %}
 <section class="stack" aria-label="生成後の画面">
 <h2>作成した後は？</h2>
-<label class="check"><input type="radio" name="after_generate" value="day_flow" checked><span><strong>1日の流れを作る</strong><small>作成した計画を自動選択し、同じ利用者の他の活動も追加できます。日付・時間・休憩・出力形式を確認してPDF等を生成します。</small></span></label>
-<label class="check"><input type="radio" name="after_generate" value="detail"><span>活動の内容を確認・編集する</span></label>
+<label class="check"><input type="radio" name="after_generate" value="day_flow" {% if vals.get('after_generate','day_flow')=='day_flow' %}checked{% endif %}><span><strong>1日の流れを作る</strong><small>作成した計画を自動選択し、同じ利用者の他の活動も追加できます。日付・時間・休憩・出力形式を確認してPDF等を生成します。</small></span></label>
+<label class="check"><input type="radio" name="after_generate" value="detail" {% if recovery=='single' and vals.get('after_generate')!='day_flow' %}checked{% endif %}><span>活動の内容を確認・編集する</span></label>
 </section>
 <div class="workflow-submit"><button type="submit" class="primary full" id="generateButton">この活動を生成して次へ</button></div>
 <p id="generation-status" class="sr-only" role="status" aria-live="polite"></p>
@@ -118,6 +128,7 @@
 {% if not recent_plans %}<section class="panel"><h2>保存済みの活動はまだありません</h2><p>まずは「複数まとめて作る」か「1件だけ作る」から始めてください。</p></section>{% endif %}
 </div>
 <script src="/static/generate_multi_select.js" defer></script>
-<script src="/static/generate_batch.js" defer></script>
-<script src="/static/curriculum_workflow.js?v=2.26" defer></script>
+<script src="/static/generate_batch.js?v=2.27" defer></script>
+<script src="/static/curriculum_workflow.js?v=2.27" defer></script>
+<script src="/static/curriculum_recovery.js?v=2.27" defer></script>
 {% endblock %}

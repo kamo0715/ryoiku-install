@@ -556,6 +556,36 @@ async def support_show(request:Request,cid:int,sid:int):
     if not child or not sup or sup['child_id']!=cid:raise HTTPException(404)
     return view(request,'support_show.html',child=child,sup=sup)
 
+# Curriculum editor recovery is request-scoped, not a draft or session record.
+# Only known form fields are reflected into the authenticated, no-store page.
+_SINGLE_EDITOR_FIELDS=('theme','group_size','edition','preferences','activity_place',
+                       'available_materials','custom_activity','activity_mode','kind_code',
+                       'duration','consent','after_generate')
+
+def _editor_values(form,mode):
+    keys=_SINGLE_EDITOR_FIELDS if mode=='single' else tuple(
+        f'batch_{key}_{i}' for i in range(1,MAX_PLANS+1)
+        for key in ('enabled',*BATCH_INPUT_FIELDS))
+    if mode=='batch':keys=(*keys,'batch_consented')
+    # Bound reflected input; ordinary inputs are preserved exactly, including whitespace.
+    return {key:str(form.get(key,''))[:8000] for key in keys}
+
+def _curriculum_editor(request,cid,sup,form,mode,message=None,errors=None,failed_rows=None):
+    existing=[get_plan(x['id']) for x in plans_for_child(cid)[:40]]
+    vals=_editor_values(form,mode)
+    combine=[str(x) for x in form.getlist('combine_plan_ids')[:MAX_PLANS-1]]
+    # Never put raw form values into logs, cookies or a draft table.
+    return view(request,'generate.html',child=get_child(cid),sup=sup,
+                recent_plans=[p for p in existing if p is not None],max_day_plans=MAX_PLANS,
+                editor_mode=mode,editor_values=vals,editor_combine=combine,
+                editor_errors=errors or {},editor_failed_rows=failed_rows or [],message=message)
+
+class CurriculumInputError(ValueError):
+    def __init__(self,message,*fields):
+        super().__init__(message)
+        self.fields=fields
+
+
 @app.get('/children/{cid}/generate')
 async def generate_page(request:Request,cid:int):
     actor(request);child=get_child(cid);sup=latest_support(cid)
@@ -570,6 +600,11 @@ async def generate_post(request:Request,cid:int):
     if not child:raise HTTPException(404)
     sup=latest_support(cid)
     f=await checked_form(request)
+    def recover(message,errors=None):
+        return _curriculum_editor(request,cid,sup,f,'single',message,errors)
+    if f.get('return_to_editor')=='yes':
+        request.session.pop('ai_privacy_review',None)
+        return recover(None)
     # Only navigation is changed; the curriculum generation, audit and AI privacy
     # confirmation remain identical for both choices.
     after_generate='day_flow' if f.get('after_generate')=='day_flow' else 'detail'
@@ -590,24 +625,26 @@ async def generate_post(request:Request,cid:int):
             raise HTTPException(403)
         combine_ids.append(other_id)
     if str(f.get('consent',''))!='yes':
-        return view(request,'generate.html',child=child,sup=sup,
-                    message='入力情報をAIに使用することについて、事業所内の承認を確認してください。')
-    data=form_values(f,['theme','group_size','edition','preferences','activity_place','available_materials','custom_activity'],2000)
+        return recover('入力情報をAIに使用することについて、事業所内の承認を確認してください。',{'consent':'情報管理の確認欄にチェックしてください。'})
+    text_keys=['theme','group_size','edition','preferences','activity_place','available_materials','custom_activity']
+    too_long={key:'2000文字以内にしてください。' for key in text_keys if len(str(f.get(key,'')))>2000}
+    if too_long:return recover('入力が長すぎます。赤い欄を確認してください。',too_long)
+    data=form_values(f,text_keys,2000)
     mode=str(f.get('activity_mode','minecraft')).strip()
     kind=str(f.get('kind_code','other')).strip()
     if mode not in ACTIVITY_MODES:
-        return view(request,'generate.html',child=child,sup=sup,message='活動の種類を選び直してください。')
+        return recover('活動の種類を選び直してください。',{'activity_mode':'活動の種類を選択してください。'})
     if mode=='other' and kind not in OTHER_KINDS:
-        return view(request,'generate.html',child=child,sup=sup,message='Minecraft以外の活動ジャンルを選び直してください。')
+        return recover('Minecraft以外の活動ジャンルを選び直してください。',{'kind_code':'活動ジャンルを選び直してください。'})
     if mode=='other' and kind=='other' and not data['custom_activity']:
-        return view(request,'generate.html',child=child,sup=sup,message='「その他」を選んだ場合は活動ジャンル名を入力してください。')
+        return recover('「その他」を選んだ場合は活動ジャンル名を入力してください。',{'custom_activity':'活動ジャンル名を入力してください。'})
     data.update({'activity_mode':mode,'kind_code':kind})
     data.update(curriculum_context(data))
     data['completion']='propose'  # 不足データがあっても活動案を提案する
     try:duration=int(f.get('duration','45'))
     except ValueError:duration=0
     if not (15<=duration<=180):
-        return view(request,'generate.html',child=child,sup=sup,message='活動時間は15～180分で指定してください。')
+        return recover('活動時間は15～180分で指定してください。',{'duration':'15〜180分の整数を入力してください。'})
     opts={**data,'duration':duration}
     provider=get_setting('provider','demo');model=get_setting('model','demo')
     # Preview/confirm applies to ALL external providers, including compatible gateways.
@@ -618,8 +655,7 @@ async def generate_post(request:Request,cid:int):
             anonymous=build_minimal_payload(child['data'],support_data,opts)
             outgoing=check_minimal_payload(anonymous)
         except (ValueError,TypeError,KeyError):
-            return view(request,'generate.html',child=child,sup=sup,
-                message='個人名・学校名を含まない安全な送信内容を作れないため、AI送信を中止しました。')
+            return recover('個人名・学校名を含まない安全な送信内容を作れないため、AI送信を中止しました。')
         digest=hashlib.sha256(json.dumps({
             'child_id':cid,'support_id':sup['id'] if sup else None,
             'provider':provider,'model':model,'options':opts,
@@ -636,7 +672,7 @@ async def generate_post(request:Request,cid:int):
                 'nonce':nonce,'expires':int(time.time())+600}
             return view(request,'ai_privacy_preview.html',child=child,sup=sup,
                 outgoing=json.dumps(anonymous,ensure_ascii=False,indent=2),
-                opts=opts,nonce=nonce,after_generate=after_generate,combine_ids=combine_ids,
+                opts=opts,editor_values=_editor_values(f,'single'),nonce=nonce,after_generate=after_generate,combine_ids=combine_ids,
                 message='児童A・学校Aの仮表示と、2択・指差し・タイマーなどの具体的な支援方法を確認してください。元の氏名・学校名・自由記述・病歴・家庭事情は送信しません。')
         # One-use approval, even if the provider fails.
         request.session.pop('ai_privacy_review',None)
@@ -650,7 +686,12 @@ async def generate_post(request:Request,cid:int):
     except GenerationError as exc:
         error(request.state.request_id,user['id'],'ai_generate',exc.code,exc.display,exc)
         activity(request.state.request_id,user['id'],'ai_generate',cid,status='failed',detail=exc.code)
-        return view(request,'generate.html',child=child,sup=sup,message=exc.display)
+        return recover(exc.display)
+    except Exception as exc:
+        msg='AI生成を完了できませんでした。AI設定や接続を確認して再試行してください。'
+        error(request.state.request_id,user['id'],'ai_generate','AI_ERROR',msg,exc)
+        activity(request.state.request_id,user['id'],'ai_generate',cid,status='failed',detail='AI_ERROR')
+        return recover(msg)
     # 既存の正式目標に一致しないAIの言い換えは「原文ではない」と明示する。
     support_data=sup['data'] if sup else {}
     source_text='\n'.join(str(v or '') for v in support_data.values())
@@ -672,7 +713,12 @@ async def generate_post(request:Request,cid:int):
     generated=attach_completion_metadata(generated,child['data'],support_data,opts,has_support=bool(sup))
     generated['activity_place']=data['activity_place']
     generated['available_materials']=data['available_materials']
-    pid=add_plan(cid,sup['id'] if sup else None,generated,provider,model,user['id'])
+    try:
+        pid=add_plan(cid,sup['id'] if sup else None,generated,provider,model,user['id'])
+    except sqlite3.Error as exc:
+        msg='活動を保存できませんでした。管理者に確認して再試行してください。'
+        error(request.state.request_id,user['id'],'ai_generate','SAVE_ERROR',msg,exc)
+        return recover(msg)
     activity(request.state.request_id,user['id'],'ai_generate',pid,status='success',
              detail=f'provider={provider},category={mode}/{kind},support={sup["id"] if sup else "none"},missing={len(generated["missing_inputs"])}')
     if after_generate=='day_flow':
@@ -709,36 +755,36 @@ def _batch_options(form):
         prefix=f'batch_'
         selected=str(form.get(f'{prefix}enabled_{n}',''))
         if selected not in ('','yes'):
-            raise ValueError(f'{n}番目の活動選択が不正です。')
+            raise CurriculumInputError(f'{n}番目の活動選択が不正です。',f'batch_enabled_{n}')
         if selected!='yes':continue
         data={}
         all_posted[f'{prefix}enabled_{n}']='yes'
         for suffix,key in BATCH_INPUT_FIELDS.items():
             raw=str(form.get(f'{prefix}{suffix}_{n}','')).strip()
             if len(raw)>2000:
-                raise ValueError(f'{n}番目の入力が長すぎます。')
+                raise CurriculumInputError(f'{n}番目の入力が長すぎます。',f'batch_{suffix}_{n}')
             data[key]=raw
             all_posted[f'{prefix}{suffix}_{n}']=raw
         mode=data['activity_mode']
         kind=data['kind_code']
         if mode not in ACTIVITY_MODES:
-            raise ValueError(f'{n}番目の活動の種類を確認してください。')
+            raise CurriculumInputError(f'{n}番目の活動の種類を確認してください。',f'batch_mode_{n}')
         if mode=='other' and kind not in OTHER_KINDS:
-            raise ValueError(f'{n}番目の活動ジャンルを選び直してください。')
+            raise CurriculumInputError(f'{n}番目の活動ジャンルを選び直してください。',f'batch_kind_{n}')
         if mode=='other' and kind=='other' and not data['custom_activity']:
-            raise ValueError(f'{n}番目の「その他」の活動名を入力してください。')
+            raise CurriculumInputError(f'{n}番目の「その他」の活動名を入力してください。',f'batch_custom_{n}')
         try:duration=int(data.pop('duration'))
         except (ValueError,TypeError):duration=0
         if not 15<=duration<=180:
-            raise ValueError(f'{n}番目の活動時間は15～180分にしてください。')
+            raise CurriculumInputError(f'{n}番目の活動時間は15～180分にしてください。',f'batch_duration_{n}')
         data.update(curriculum_context(data))
         data['completion']='propose'
         data['duration']=duration
         enabled.append(data)
     if not 2<=len(enabled)<=MAX_PLANS:
-        raise ValueError(f'新しく生成する活動を2～{MAX_PLANS}件選択してください。')
+        raise CurriculumInputError(f'新しく生成する活動を2～{MAX_PLANS}件選択してください。','batch-selection-status')
     if sum(d['duration'] for d in enabled)>MAX_TOTAL:
-        raise ValueError(f'1日の活動時間の合計は{MAX_TOTAL}分以下にしてください。')
+        raise CurriculumInputError(f'1日の活動時間の合計は{MAX_TOTAL}分以下にしてください。',*(f'batch_duration_{n}' for n in range(1,MAX_PLANS+1) if form.get(f'batch_enabled_{n}')=='yes'))
     return enabled,all_posted
 
 
@@ -776,13 +822,21 @@ async def generate_batch_post(request:Request,cid:int):
     if not child:raise HTTPException(404)
     sup=latest_support(cid)
     f=await checked_form(request)
+    def recover(message,errors=None,failed_rows=None):
+        return _curriculum_editor(request,cid,sup,f,'batch',message,errors,failed_rows)
+    if f.get('return_to_editor')=='yes':
+        request.session.pop('batch_ai_privacy_review',None)
+        return recover(None)
     if str(f.get('batch_consented',''))!='yes':
-        return _batch_editor(request,cid,sup,
-                             message='複数活動を生成する前に、情報管理の確認欄をチェックしてください。')
+        msg='複数活動を生成する前に、情報管理の確認欄をチェックしてください。'
+        return recover(msg,{'batch_consented':msg})
     try:
         options,posted=_batch_options(f)
-    except ValueError as exc:
-        return _batch_editor(request,cid,sup,message=str(exc))
+    except CurriculumInputError as exc:
+        return recover(str(exc),{key:str(exc) for key in exc.fields})
+    except ValueError:
+        return recover('活動の入力内容を確認してください。')
+    selected_rows=[n for n in range(1,MAX_PLANS+1) if f.get(f'batch_enabled_{n}')=='yes']
     posted['batch_consented']='yes'
     provider=get_setting('provider','demo')
     model=get_setting('model','demo')
@@ -794,8 +848,7 @@ async def generate_batch_post(request:Request,cid:int):
             payloads=[build_minimal_payload(child['data'],support_data,opt) for opt in options]
             anonymized=[check_minimal_payload(payload) for payload in payloads]
         except (ValueError,TypeError,KeyError):
-            return _batch_editor(request,cid,sup,
-                message='安全なAI送信内容を作成できなかったため送信を中止しました。')
+            return recover('安全なAI送信内容を作成できなかったため送信を中止しました。')
         digest=hashlib.sha256(json.dumps({
             'child_id':cid,'support_id':sup['id'] if sup else None,
             'provider':provider,'model':model,'options':options,'anonymized':payloads,
@@ -812,7 +865,7 @@ async def generate_batch_post(request:Request,cid:int):
             request.session['batch_ai_privacy_review']={
                 'cid':cid,'digest':digest,'nonce':nonce,'expires':int(time.time())+600}
             return view(request,'batch_privacy_preview.html',child=child,
-                        outgoing_list=anonymized,payload_fields=posted,nonce=nonce,
+                        outgoing_list=anonymized,payload_fields=_editor_values(f,'batch'),nonce=nonce,
                         count=len(options),
                         message='すべての活動の外部AI送信内容を個別に確認してください。')
         # A one-time approval must not be reusable on failure or replay.
@@ -831,7 +884,7 @@ async def generate_batch_post(request:Request,cid:int):
 
     # Even if one generation fails, wait until all have finished and do not
     # save any incomplete batch. This also prevents a delayed background write.
-    results=await asyncio.gather(*(one_plan(i+1,opt) for i,opt in enumerate(options)),
+    results=await asyncio.gather(*(one_plan(selected_rows[i],opt) for i,opt in enumerate(options)),
                                  return_exceptions=True)
     for idx,result in enumerate(results):
         if isinstance(result,BaseException):
@@ -842,13 +895,17 @@ async def generate_batch_post(request:Request,cid:int):
             error(request.state.request_id,user['id'],'ai_generate_batch',code,display,result)
             activity(request.state.request_id,user['id'],'ai_generate_batch',cid,
                      status='failed',detail=f'item={idx+1};code={code}')
-            return _batch_editor(request,cid,sup,
-                message=f'{idx+1}番目の活動生成に失敗しました。保存はしていません。{display}')
+            return recover(f'{selected_rows[idx]}番目の活動生成に失敗しました。保存はしていません。{display}',failed_rows=[selected_rows[idx]])
     total_steps=sum(len(p['steps']) for p in results)
     if total_steps>MAX_STEPS:
-        return _batch_editor(request,cid,sup,message='活動の手順が多すぎます。件数を減らして生成してください。')
+        return recover('活動の手順が多すぎます。件数を減らして生成してください。')
     # Atomic batch write: DB failures cannot leave a half-created daily plan.
-    ids=add_plans_batch(cid,sup['id'] if sup else None,results,provider,model,user['id'])
+    try:
+        ids=add_plans_batch(cid,sup['id'] if sup else None,results,provider,model,user['id'])
+    except sqlite3.Error as exc:
+        msg='活動を保存できませんでした。保存はしていません。管理者に確認して再試行してください。'
+        error(request.state.request_id,user['id'],'ai_generate_batch','SAVE_ERROR',msg,exc)
+        return recover(msg)
     for n,(opt,pid) in enumerate(zip(options,ids),1):
         activity(request.state.request_id,user['id'],'ai_generate',pid,status='success',
                  detail=f'batch={n}/{len(options)},provider={provider},category={opt["activity_mode"]}/{opt["kind_code"]}')

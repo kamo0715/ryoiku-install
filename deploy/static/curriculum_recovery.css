@@ -1,0 +1,9 @@
+/* Request-scoped validation feedback, separate from persistent drafts. */
+#genform [data-curriculum-invalid],#batch-generate-form [data-curriculum-invalid],
+#genform [aria-invalid="true"],#batch-generate-form [aria-invalid="true"] {
+  border:2px solid var(--danger);outline:2px solid var(--danger);outline-offset:1px;
+}
+.curriculum-error-message {display:block;color:var(--danger);font-weight:700;font-size:.88rem;margin-block:.35rem .15rem;}
+.batch-activity-card[data-generation-failed] {border:2px solid var(--line);}
+.curriculum-retry-message {padding:.65rem .8rem;background:var(--warning-bg);color:var(--warning-ink);border-radius:.5rem;margin-block:.3rem;}
+#batch-selection-status[data-curriculum-invalid] {border:2px solid var(--danger);color:var(--danger);}

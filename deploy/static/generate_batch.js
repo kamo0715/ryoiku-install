@@ -12,6 +12,8 @@
     const other = row.querySelector('[data-batch-mode]')?.value === 'other';
     const kind = row.querySelector('[data-batch-kind-field]');
     if (kind) kind.hidden = !other;
+    const custom=row.querySelector('[name^="batch_custom_"]');
+    if(custom)custom.required=other && row.querySelector('[name^="batch_kind_"]')?.value==='other';
     const edition = row.querySelector('[name^="batch_edition_"]')?.closest('label');
     if (edition) edition.hidden = other;
   };
@@ -19,11 +21,13 @@
     for (const row of rows) {
       const active = enabled(row).checked;
       row.hidden = !active;
+      row.querySelectorAll('input,select,textarea').forEach(field=>{if(field!==enabled(row))field.disabled=!active;});
       if (!active) row.open = false;
       const theme = row.querySelector('[data-batch-theme]')?.value.trim();
       const label = row.querySelector('[data-batch-summary-label]');
       if (label) label.textContent = theme || `活動 ${rows.indexOf(row) + 1} の内容`;
       extra(row);
+      if(!active) row.querySelectorAll('input,select,textarea').forEach(field=>{if(field!==enabled(row))field.disabled=true;});
     }
     const selected = chosen();
     const minutes = selected.reduce((sum, row) => sum + (Number(row.querySelector('[data-batch-duration]').value) || 0), 0);
