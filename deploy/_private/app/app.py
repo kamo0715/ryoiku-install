@@ -1028,6 +1028,46 @@ async def child_day_flow_selection(request:Request,cid:int):
     return _day_flow_editor(request,anchor,chosen)
 
 
+
+# Read-only completed fictional snapshots; no new draft or approval workflow.
+def _demo_day_snapshot(cid):
+    child=get_child(cid)
+    if not child or not re.fullmatch(r'DEMO-00[1-9]|DEMO-010',child['code']) or not child['data'].get('name','').endswith('【テスト】'):
+        raise HTTPException(404)
+    for summary in plans_for_child(cid):
+        if summary['provider']!='demo' or summary['model']!='ryoiku-fictional-day-v1':continue
+        anchor=get_plan(summary['id'])
+        snap=anchor['data'].get('demo_day_flow')
+        if not isinstance(snap,dict) or snap.get('marker')!='ryoiku-fictional-day-v1':continue
+        ids=snap.get('plan_ids',[])
+        if not isinstance(ids,list) or len(ids)!=2 or len(set(ids))!=2 or ids[0]!=anchor['id']:continue
+        plans=[get_plan(pid) for pid in ids]
+        if any(not p or p['child_id']!=cid or p['provider']!='demo' or p['model']!='ryoiku-fictional-day-v1' or p['data'].get('demo_fixture')!='ryoiku-fictional-day-v1' for p in plans):continue
+        if snap.get('staff',{}).get('audience')!='staff' or snap.get('child',{}).get('audience')!='child':continue
+        return child,anchor,plans,snap
+    return child,None,[],None
+
+@app.get('/children/{cid}/demo-day-flow')
+async def demo_day_flow_page(request:Request,cid:int):
+    actor(request)
+    child,anchor,plans,snap=_demo_day_snapshot(cid)
+    return view(request,'demo_day_flow.html',child=child,anchor=anchor,plans=plans,snapshot=snap)
+
+@app.get('/children/{cid}/demo-day-flow/pdf/{audience}')
+async def demo_day_flow_pdf(request:Request,cid:int,audience:str):
+    actor(request)
+    if audience not in ('staff','child'):raise HTTPException(404)
+    child,anchor,plans,snap=_demo_day_snapshot(cid)
+    if not snap:raise HTTPException(404)
+    full={**anchor,'_support':get_support(anchor['support_id']),'_day_plans':plans}
+    flow=snap[audience]
+    try:
+        output=(make_flow_pdf if audience=='staff' else make_child_flow_pdf)(full,child,flow)
+    except FlowError as exc:
+        return view(request,'message.html',message=str(exc))
+    return StreamingResponse(output,media_type='application/pdf',
+        headers={'Content-Disposition':f'attachment; filename="fictional_demo_{cid}_{audience}.pdf"','Cache-Control':'no-store'})
+
 @app.get('/plans/{pid}/day-flow')
 async def day_flow_page(request:Request,pid:int):
     actor(request)

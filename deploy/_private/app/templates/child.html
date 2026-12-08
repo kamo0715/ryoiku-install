@@ -3,6 +3,7 @@
 <div class="student-identity"><span class="roster-avatar student-avatar" aria-hidden="true">{{(child.data.name or '利')[:1]}}</span><div><p class="page-kicker">利用者情報 ・ {{child.code}}</p><h1>{{child.data.name}}</h1><p class="muted">{{child.data.grade or '学年未設定'}}　{{child.data.age_band or ''}}</p></div></div>
 <nav class="section-nav" aria-label="利用者情報の切り替え" data-section-nav><a href="#today" data-section-link="today">今日の支援</a><a href="#support" data-section-link="support">個別支援計画</a><a href="#curricula" data-section-link="curricula">カリキュラム</a><a href="#profile" data-section-link="profile">基本情報</a></nav>
 <section id="today" class="workspace-section" data-workspace-section aria-labelledby="today-heading">
+{% if child.code in ["DEMO-001","DEMO-002","DEMO-003","DEMO-004","DEMO-005","DEMO-006","DEMO-007","DEMO-008","DEMO-009","DEMO-010"] and (child.data.name or "").endswith("【テスト】") %}<p><a class="button secondary" href="/children/{{child.id}}/demo-day-flow">テスト用・登録済みの1日の流れを見る</a></p>{% endif %}
 <h2 id="today-heading" tabindex="-1">今日の支援</h2><p class="muted">行いたい操作を選んでください。</p>
 <div class="task-grid">
 <a class="task-card task-main" href="/children/{{child.id}}/generate?mode=batch"><span class="task-symbol" aria-hidden="true">＋</span><strong>新しい活動を作る</strong><small>1件または複数の活動を作成</small><span class="task-arrow" aria-hidden="true">›</span></a>

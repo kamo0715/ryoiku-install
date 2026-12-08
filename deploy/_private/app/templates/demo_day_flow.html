@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<a class="back" href="/children/{{child.id}}">← 利用者情報へ戻る</a>
+<h1>登録済みの1日の流れ（テスト）</h1><p>{{child.data.name}}</p>
+<p class="notice warn">完全架空の動作検証用です。実施済みの記録・承認済み計画ではありません。外部共有は禁止です。</p>
+{% if snapshot %}
+<section class="panel stack"><h2>{{snapshot.staff.event_date}}　{{snapshot.staff.start_time}}〜{{snapshot.staff.end_time}}（{{snapshot.staff.total_minutes}}分）</h2>
+<div class="actions"><a class="button primary" href="/children/{{child.id}}/demo-day-flow/pdf/staff">職員用PDF</a><a class="button secondary" href="/children/{{child.id}}/demo-day-flow/pdf/child">利用者用テストPDF（匿名）</a></div>
+<h3>登録された活動</h3>{% for p in plans %}<a href="/plans/{{p.id}}">{{p.data.title}}</a>{% endfor %}
+<h3>予定の詳細</h3>{% for r in snapshot.staff.rows %}<article class="editing stack"><strong>{{r.clock}}　{{r.phase}}</strong><p>{{r.child_action}}</p><p class="muted">職員：{{r.staff_support}}</p><p class="muted">観察：{{r.handoff or '—'}}</p></article>{% endfor %}
+<a class="button secondary" href="/children/{{child.id}}/day-flow?{% for id in snapshot.plan_ids %}plan_ids={{id}}{% if not loop.last %}&amp;{% endif %}{% endfor %}">通常の予定表作成画面を開く（別途編集・出力）</a>
+</section>
+{% else %}<p>テスト用の予定はまだ登録されていません。</p>{% endif %}
+{% endblock %}
