@@ -4,7 +4,8 @@
 <h1>1日の流れを作る</h1>
 <p class="muted">日付・時間 → 活動の順番 → 渡す相手を選び、予定表を出力します。</p><nav class="step-nav" aria-label="作成の手順"><a href="#schedule-date">1 日付・時刻</a><a href="#schedule-activities">2 活動の順番</a><a href="#output-options">3 出力</a></nav>
 <details class="advanced-options"><summary>出力の注意事項を見る</summary><p>最大8件の活動を並べ、必要なら休憩を加えてA4横1ページの帳票を作成します。長すぎる場合は省略せず編集を求めます。元のカリキュラムは変更しません。</p><p>関係機関用の出力には、選択した活動の職員確認が必要です。デモ計画は共有用に出力できません。</p></details>
-<form class="stack" method="post" id="day-flow-form">
+<form class="stack" method="post" id="day-flow-form" {% if recovery_active %}data-recovery-active="yes" data-recovery-values="{{recovery_values|tojson|forceescape}}"{% endif %}>
+{% if recovery_active %}<p class="notice" role="status">入力内容を保持しました。エラーを修正して、もう一度出力してください。</p>{% endif %}
 <input type="hidden" name="_csrf" value="{{csrf}}">
 <section class="panel stack" id="schedule-date"><h2>1. 日付と開始時刻</h2>
 <div class="two"><label>実施日（任意）<input name="event_date" type="date"></label>

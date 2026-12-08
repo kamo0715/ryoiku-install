@@ -3,6 +3,20 @@
   const list=document.getElementById('day-plan-list');
   if(!list)return;
   const form=document.getElementById('day-flow-form');
+  const recovering=form.dataset.recoveryActive==='yes';
+  if(recovering){
+    let values={};
+    try{values=JSON.parse(form.dataset.recoveryValues||'{}');}catch(_){}
+    for(const field of form.elements){
+      if(!field.name||field.name==='_csrf'||!['INPUT','TEXTAREA','SELECT'].includes(field.tagName))continue;
+      if(field.type==='checkbox'||field.type==='radio')field.checked=values[field.name]===field.value;
+      else if(Object.prototype.hasOwnProperty.call(values,field.name))field.value=values[field.name];
+    }
+    for(const detail of form.querySelectorAll('details')){
+      if([...detail.querySelectorAll('input,textarea,select')].some(x=>x.name&&Object.prototype.hasOwnProperty.call(values,x.name)&&(x.type==='checkbox'?x.checked:x.value!==x.defaultValue&&x.value!=='')))detail.open=true;
+    }
+    form.removeAttribute('data-recovery-values');
+  }
   const blocks=()=>Array.from(list.querySelectorAll('[data-day-plan]'));
   const checked=b=>b.querySelector('[data-day-include]').checked;
   const order=b=>b.querySelector('[data-day-order]');
@@ -35,7 +49,7 @@
     }
     preview.textContent=`選択 ${active.length}件／合計約${total}分${time}\n${names.join(' → ')}`;
   };
-  const updateVisibility=()=>{
+  const updateVisibility=(initial=false)=>{
     const active=selected();
     blocks().forEach(b=>{
       const enabled=checked(b);
@@ -43,11 +57,11 @@
       editor.hidden=!enabled;
       editor.querySelectorAll('input,textarea,select').forEach(input=>{input.disabled=!enabled;});
       const field=order(b);
-      if(enabled&&!field.value)field.value=String(active.length);
+      if(enabled&&!field.value&&!(initial&&recovering))field.value=String(active.length);
       field.disabled=!enabled;
     });
     const tooMany=active.length>8;
-    if(tooMany){
+    if(tooMany&&!(initial&&recovering)){
       const last=active[active.length-1];
       last.querySelector('[data-day-include]').checked=false;
       const editor=last.querySelector('[data-plan-editor]');
@@ -79,5 +93,5 @@
   });
   form.addEventListener('input',e=>{if(e.target.matches('[data-minutes],[name="start_time"]'))updatePreview();});
   // Initial active plan stays included; server independently validates it.
-  updateVisibility();
+  updateVisibility(true);
 })();

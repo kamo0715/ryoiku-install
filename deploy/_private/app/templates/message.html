@@ -1,3 +1,8 @@
 {% extends "base.html" %}{% block content %}<div class="center-card"><h1>処理できませんでした</h1><p role="alert">{{message}}</p>
 {% if request_id %}<p class="muted">受付番号：<code>{{request_id}}</code></p>{% endif %}
-<a href="/" class="button primary">一覧に戻る</a></div>{% endblock %}
+{% set params=request.path_params if request is defined else {} %}
+{% if request is defined and request.url.path.endswith('/day-flow') and params.get('cid') %}<a href="/children/{{params.cid}}/generate?mode=saved" class="button primary">活動選択画面へ戻る</a>
+{% elif request is defined and params.get('pid') and '/day-flow/' in request.url.path %}<a href="/plans/{{params.pid}}/day-flow" class="button primary">1日の流れの入力画面へ戻る</a>
+{% elif request is defined and params.get('pid') and request.url.path.endswith('/edit') %}<a href="/plans/{{params.pid}}/edit" class="button primary">編集画面へ戻る</a>
+{% elif request is defined and params.get('cid') and request.url.path.endswith('/edit') %}<a href="/children/{{params.cid}}/edit" class="button primary">利用者情報の入力画面へ戻る</a>
+{% else %}<a href="/" class="button primary">一覧に戻る</a>{% endif %}</div>{% endblock %}

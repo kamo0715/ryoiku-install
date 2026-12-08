@@ -7,7 +7,7 @@
 {% for key,label in [('objectives','今回の目標'),('materials','準備物'),('accommodations','合理的配慮'),('child_choices','本人が選べること'),('safety','安全管理'),('observations','観察ポイント'),('basic_activities','基本活動（正式な名称を使用）')] %}
 <label>{{label}}<textarea name="{{key}}" rows="4">{{plan.data[key]|join('\n')}}</textarea></label>{% endfor %}
 <h2 class="form-heading">活動の流れ</h2>
-{% for s in plan.data.steps %}<div class="editing"><h3>手順 {{loop.index}}</h3><div class="two"><label>場面<input name="step_{{loop.index0}}_phase" value="{{s.phase}}"></label><label>時間（分）<input name="step_{{loop.index0}}_minutes" type="number" min="0" value="{{s.minutes}}"></label></div>
+{% for s in plan.data.steps %}<div class="editing"><h3>手順 {{loop.index}}</h3><div class="two"><label>場面<input name="step_{{loop.index0}}_phase" value="{{s.phase}}"></label><label>時間（分）<input name="step_{{loop.index0}}_minutes" type="number" min="0" value="{{(minutes_errors|default({})).get(loop.index0,s.minutes)}}" {% if loop.index0 in (minutes_errors|default({})) %}aria-invalid="true" class="input-error"{% endif %}></label></div>
 {% for key,label in [('child_action','こどもの活動'),('staff_support','職員の支援'),('evaluation','観察・評価')] %}
 <label>{{label}}<textarea name="step_{{loop.index0}}_{{key}}" rows="3">{{s[key]}}</textarea></label>{% endfor %}</div>{% endfor %}
 <h2 class="form-heading">5領域との関連</h2>{% for d in plan.data.domains %}{% set idx=loop.index0 %}

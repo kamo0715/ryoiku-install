@@ -376,8 +376,12 @@ async def child_update(request:Request,cid:int):
     user=actor(request);child=get_child(cid)
     if not child:raise HTTPException(404)
     f=await checked_form(request);data=form_values(f,CHILD_FIELDS)
-    if not data['name']: raise HTTPException(400)
-    edit_child(cid,data)
+    if not data['name'] or len(data['name'])>100:
+        return view(request,'child_form.html',child={**child,'data':data},title='利用者情報を編集',message='利用者名を100文字以内で入力してください。')
+    try:edit_child(cid,data)
+    except sqlite3.Error as exc:
+        error(request.state.request_id,user['id'],'edit_child','SAVE_ERROR','利用者情報を保存できませんでした。',exc)
+        return view(request,'child_form.html',child={**child,'data':data},title='利用者情報を編集',message='保存できませんでした。入力内容を保持しています。受付番号：'+request.state.request_id)
     activity(request.state.request_id,user['id'],'edit_child',cid)
     return go(f'/children/{cid}')
 
@@ -522,6 +526,7 @@ async def support_add(request:Request,cid:int):
     user=actor(request);child=get_child(cid)
     if not child:raise HTTPException(404)
     f=await checked_form(request)
+    data=form_values(f,SUPPORT_FIELDS,20000)
     preview_token=str(f.get('ocr_preview_token',''))
     if preview_token:
         pending=request.session.get('ocr_preview') or {}
@@ -530,9 +535,9 @@ async def support_add(request:Request,cid:int):
                 or str(f.get('ocr_verified',''))!='yes'
                 or any(str(f.get(k,''))!='yes' for k in
                        ('review_child_intentions','review_family_intentions','review_assessment'))):
-            return view(request,'support_form.html',child=child,form_data={},previous=latest_support(cid),
-                        ocr_message='読み取り結果を保存できません。本人・保護者・アセスメントの各確認欄をチェックして原文を照合し、もう一度解析してください。')
-    data=form_values(f,SUPPORT_FIELDS,20000)
+            return view(request,'support_form.html',child=child,form_data=data,previous=latest_support(cid),
+                        ocr_preview=True,ocr_token=preview_token,ocr_kind='原文',ocr_count=0,ocr_warnings=[],
+                        message='原文照合の確認欄を確認してください。読み取りの有効期限が切れた場合は再解析してください。入力内容は保持しています。')
     private_draft=get_support_draft(cid,user['id'])
     # An imported working copy may not bypass the original source review.
     if (private_draft and private_draft['requires_review'] and not preview_token and
@@ -545,7 +550,13 @@ async def support_add(request:Request,cid:int):
     if not any(data.get(k) for k in SUPPORT_FIELDS if k not in ('period_start','period_end')):
         return view(request,'support_form.html',child=child,form_data=data,previous=None,
                     support_fields=SUPPORT_FIELDS,message='すべて未入力の場合は保存せず、利用者画面から活動案を生成できます。部分入力の場合は任意の1項目を入力してください。')
-    sid,v=new_support(cid,data,user['id'])
+    try:sid,v=new_support(cid,data,user['id'])
+    except sqlite3.Error as exc:
+        error(request.state.request_id,user['id'],'new_support_version','SAVE_ERROR','個別支援計画を保存できませんでした。',exc)
+        return view(request,'support_form.html',child=child,form_data=data,previous=latest_support(cid),
+                    draft=private_draft,draft_needs_review=bool(private_draft and private_draft['requires_review']),
+                    ocr_preview=bool(preview_token),ocr_token=preview_token,ocr_count=0,ocr_warnings=[],
+                    message='保存できませんでした。入力内容を保持しています。受付番号：'+request.state.request_id)
     if preview_token: request.session.pop('ocr_preview',None)
     activity(request.state.request_id,user['id'],'new_support_version',sid,detail=f'version={v}')
     return go(f'/children/{cid}')
@@ -613,14 +624,14 @@ async def generate_post(request:Request,cid:int):
     # the same user profile. These IDs are navigation-only; never sent to AI.
     combine_raw=f.getlist('combine_plan_ids')
     if len(combine_raw)>MAX_PLANS-1:
-        raise HTTPException(400)
+        return recover(f'追加できる保存済み活動は最大{MAX_PLANS-1}件です。')
     combine_ids=[]
     for raw in combine_raw:
         if not re.fullmatch(r'[1-9]\d{0,9}',str(raw)):
-            raise HTTPException(400)
+            return recover('追加する保存済み活動を選び直してください。')
         other_id=int(raw)
         if other_id in combine_ids:
-            raise HTTPException(400)
+            return recover('同じ保存済み活動が重複しています。選択を確認してください。')
         other=get_plan(other_id)
         if not other or other['child_id']!=cid:
             raise HTTPException(403)
@@ -936,26 +947,35 @@ async def plan_edit_page(request:Request,pid:int):
 async def plan_edit_post(request:Request,pid:int):
     user=actor(request);p=get_plan(pid)
     if not p:raise HTTPException(404)
-    f=await checked_form(request);data=p['data'].copy()
+    f=await checked_form(request);data=json.loads(json.dumps(p['data']))
+    note=str(f.get('review_note','')).strip()[:5000]
+    minutes_errors={}
+    def recover(message):
+        return view(request,'plan_edit.html',plan={**p,'data':data,'review_note':note},child=get_child(p['child_id']),
+                    list_keys=LIST_KEYS,str_keys=STR_KEYS,minutes_errors=minutes_errors,message=message)
     for k in STR_KEYS:data[k]=str(f.get(k,'')).strip()[:8000]
     for k in LIST_KEYS:data[k]=[s.strip() for s in str(f.get(k,'')).splitlines() if s.strip()][:100]
     for i,x in enumerate(data['steps']):
         for key in ['phase','child_action','staff_support','evaluation']:
             x[key]=str(f.get(f'step_{i}_{key}',x.get(key,''))).strip()[:6000]
         try:x['minutes']=int(f.get(f'step_{i}_minutes',x.get('minutes',0)))
-        except (ValueError,TypeError):raise HTTPException(400)
+        except (ValueError,TypeError):
+            minutes_errors[i]=str(f.get(f'step_{i}_minutes',''))[:40]
+        else:
+            if x['minutes']<0:minutes_errors[i]=str(x['minutes'])
     for i,x in enumerate(data['domains']):
         for key in ['weight','reason','activity','assessment']:
             x[key]=str(f.get(f'domain_{i}_{key}',x.get(key,''))).strip()[:6000]
     for i,x in enumerate(data['goal_links']):
         for key in ['source_goal','program_link','check']:
             x[key]=str(f.get(f'goal_{i}_{key}',x.get(key,''))).strip()[:6000]
+    if minutes_errors:return recover('活動手順の時間を0以上の整数で入力してください。')
     try:validate(data)
-    except GenerationError as exc:
-        return view(request,'plan_edit.html',plan=p,child=get_child(p['child_id']),
-                list_keys=LIST_KEYS,str_keys=STR_KEYS,message=exc.display)
-    note=str(f.get('review_note','')).strip()[:5000]
-    save_plan(pid,data,note)
+    except GenerationError as exc:return recover(exc.display)
+    try:save_plan(pid,data,note)
+    except sqlite3.Error as exc:
+        error(request.state.request_id,user['id'],'revise_plan','SAVE_ERROR','活動を保存できませんでした。',exc)
+        return recover('保存できませんでした。入力内容を保持しています。受付番号：'+request.state.request_id)
     activity(request.state.request_id,user['id'],'revise_plan',pid)
     return go(f'/plans/{pid}')
 
@@ -990,14 +1010,28 @@ async def add_execution(request:Request,pid:int):
     activity(request.state.request_id,user['id'],'add_execution_record',rid)
     return go(f'/plans/{pid}')
 
-def _day_flow_editor(request:Request,p:dict,chosen_ids:list[int]):
+def _day_flow_editor(request:Request,p:dict,chosen_ids:list[int],form=None,message=None):
     """Render one shared editor with safe, ordered, pre-selected curricula."""
     cid=p['child_id']
-    candidate_ids=chosen_ids+[x['id'] for x in plans_for_child(cid) if x['id'] not in chosen_ids]
-    candidate_ids=candidate_ids[:40]
+    candidate_ids=list(dict.fromkeys([*chosen_ids,p['id'],*[x['id'] for x in plans_for_child(cid)]]))[:40]
     candidates=[get_plan(x) for x in candidate_ids]
     candidates=[x for x in candidates if x is not None and x['child_id']==cid]
-    return view(request,'day_flow.html',plan=p,child=get_child(cid),
+    # Reflect only known fields in this authenticated response, not in storage.
+    values={}
+    if form is not None:
+        allowed={'event_date','start_time','location','audience','child_view','child_heading','child_message',
+                 'child_show_name','child_review','staff_notes','shared_title','agency_notes','share_review'}
+        for pos in ('before','after'):
+            for i in range(4):
+                allowed.update(f'{pos}_{i}_{field}' for field in ('phase','minutes','child_action','staff_support','handoff','child_label'))
+        for item in candidates:
+            pid=item['id']
+            allowed.update((f'include_{pid}',f'order_{pid}',f'child_plan_{pid}_label'))
+            allowed.update(f'between_{pid}_{field}' for field in ('phase','minutes','child_action','staff_support','handoff','child_label'))
+            for i in range(len(item['data'].get('steps',[]))):
+                allowed.update(f'plan_{pid}_source_{i}_{field}' for field in ('phase','minutes','child_action','staff_support','evaluation','child_label'))
+        values={k:str(form.get(k,''))[:3000] for k in allowed if k in form}
+    return view(request,'day_flow.html',plan=p,child=get_child(cid),recovery_values=values,recovery_active=form is not None,message=message,
                 candidate_plans=candidates,max_day_plans=MAX_PLANS,
                 preselected_ids=chosen_ids,
                 selected_order={plan_id:idx+1 for idx,plan_id in enumerate(chosen_ids)},
@@ -1086,17 +1120,20 @@ async def day_flow_export(request:Request,pid:int,fmt:str):
     for key in f.keys():
         m=re.fullmatch(r'include_(\d+)',str(key))
         if m:selected_ids.add(int(m.group(1)))
-    if len(selected_ids)>MAX_PLANS:
-        return view(request,'message.html',message=f'カリキュラムは最大{MAX_PLANS}件まで選択できます。')
     selected=[]
     for other_id in selected_ids:
         item=get_plan(other_id)
         if not item or item['child_id']!=p['child_id']:
             raise HTTPException(403)
         selected.append(item)
+    chosen=sorted(selected_ids,key=lambda x: (int(str(f.get(f'order_{x}',''))) if re.fullmatch(r'[1-8]',str(f.get(f'order_{x}',''))) else 99,x))
+    def recover(message):
+        return _day_flow_editor(request,p,chosen,form=f,message=message)
+    if len(selected_ids)>MAX_PLANS:
+        return recover(f'カリキュラムは最大{MAX_PLANS}件まで選択できます。')
     try:flow=parse_multi_input(selected,f,pid)
     except FlowError as exc:
-        return view(request,'message.html',message=str(exc))
+        return recover(str(exc))
     c=get_child(p['child_id']);s=get_support(p['support_id']) if p['support_id'] else None
     full_plan=dict(p);full_plan['_support']=s;full_plan['_day_plans']=sorted(selected,
                       key=lambda x:next((i for i,t in enumerate(flow['selected_plans']) if t['id']==x['id']),99))
@@ -1106,12 +1143,11 @@ async def day_flow_export(request:Request,pid:int,fmt:str):
         else:
             output={'pdf':make_flow_pdf,'docx':make_flow_docx,'xlsx':make_flow_xlsx}[fmt](full_plan,c,flow)
     except FlowError as exc:
-        return view(request,'message.html',message=str(exc))
+        return recover(str(exc))
     except Exception as exc:
         error(request.state.request_id,user['id'],'day_flow_export','EXPORT',
               '1日の支援の流れの生成に失敗しました。',exc)
-        return view(request,'message.html',message='帳票生成に失敗しました。受付番号を管理者へ伝えてください。',
-                    request_id=request.state.request_id)
+        return recover('帳票生成に失敗しました。入力内容を保持しています。受付番号：'+request.state.request_id)
     activity(request.state.request_id,user['id'],'export_day_flow',pid,
              detail='format='+fmt+';audience='+flow['audience']+';plans='+str(len(selected)))
     media={'pdf':'application/pdf','docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
