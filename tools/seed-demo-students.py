@@ -14,7 +14,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-001",
     "child": {
-      "name": "【テスト】あおい",
+      "name": "青野 葵【テスト】",
       "grade": "小学4年",
       "age_band": "小学校高学年",
       "interests": "絵・絵本・カードゲーム",
@@ -48,7 +48,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-002",
     "child": {
-      "name": "【テスト】はると",
+      "name": "藤川 陽斗【テスト】",
       "grade": "小学5年",
       "age_band": "小学校高学年",
       "interests": "ブロック・パズル・短い運動",
@@ -82,7 +82,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-003",
     "child": {
-      "name": "【テスト】ひまり",
+      "name": "森谷 陽葵【テスト】",
       "grade": "小学6年",
       "age_band": "小学校高学年",
       "interests": "折り紙・読書・静かな工作",
@@ -116,7 +116,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-004",
     "child": {
-      "name": "【テスト】そうた",
+      "name": "高瀬 蒼太【テスト】",
       "grade": "中学1年",
       "age_band": "中学生",
       "interests": "Minecraft・建築・地図",
@@ -150,7 +150,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-005",
     "child": {
-      "name": "【テスト】ゆい",
+      "name": "西原 結衣【テスト】",
       "grade": "中学2年",
       "age_band": "中学生",
       "interests": "タイピング・イラスト・文章作成",
@@ -184,7 +184,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-006",
     "child": {
-      "name": "【テスト】りく",
+      "name": "川瀬 陸【テスト】",
       "grade": "中学3年",
       "age_band": "中学生",
       "interests": "買い物・料理・交通機関",
@@ -218,7 +218,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-007",
     "child": {
-      "name": "【テスト】めい",
+      "name": "桜井 芽依【テスト】",
       "grade": "高校1年",
       "age_band": "高校生",
       "interests": "音楽・ボードゲーム・会話",
@@ -252,7 +252,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-008",
     "child": {
-      "name": "【テスト】れん",
+      "name": "水野 蓮【テスト】",
       "grade": "高校2年",
       "age_band": "高校生",
       "interests": "プログラミング・ロボット・電子工作",
@@ -286,7 +286,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-009",
     "child": {
-      "name": "【テスト】さくら",
+      "name": "小森 咲良【テスト】",
       "grade": "高校3年",
       "age_band": "高校生",
       "interests": "事務作業・文書整理・手帳",
@@ -320,7 +320,7 @@ FIXTURES = json.loads(r'''[
   {
     "code": "DEMO-010",
     "child": {
-      "name": "【テスト】みなと",
+      "name": "朝倉 湊【テスト】",
       "grade": "小学6年",
       "age_band": "小学校高学年",
       "interests": "ボール運動・紙工作・色塗り",
@@ -353,6 +353,19 @@ FIXTURES = json.loads(r'''[
   }
 ]''')
 
+LEGACY_NAMES = {
+    "DEMO-001": "【テスト】あおい",
+    "DEMO-002": "【テスト】はると",
+    "DEMO-003": "【テスト】ひまり",
+    "DEMO-004": "【テスト】そうた",
+    "DEMO-005": "【テスト】ゆい",
+    "DEMO-006": "【テスト】りく",
+    "DEMO-007": "【テスト】めい",
+    "DEMO-008": "【テスト】れん",
+    "DEMO-009": "【テスト】さくら",
+    "DEMO-010": "【テスト】みなと"
+}
+
 def validate():
     from app import CHILD_FIELDS, SUPPORT_FIELDS
     assert len(FIXTURES) == 10
@@ -362,7 +375,7 @@ def validate():
         assert set(f["support"]) == set(SUPPORT_FIELDS)
         assert all(isinstance(v, str) and v.strip() for v in f["child"].values())
         assert all(isinstance(v, str) and v.strip() for v in f["support"].values())
-        assert f["child"]["name"].startswith("【テスト】")
+        assert f["child"]["name"].endswith("【テスト】")
         assert f["code"].startswith("DEMO-")
 
 def configure_lan():
@@ -403,29 +416,39 @@ def seed(apply=False, author=None):
         sample = c.execute("SELECT payload FROM children LIMIT 1").fetchone()
         if sample:
             storage.dec(sample["payload"])
-        pending, skipped = [], []
+        pending, skipped, renamed = [], [], []
         for f in FIXTURES:
             row = c.execute("SELECT id,payload,archived FROM children WHERE code=?", (f["code"],)).fetchone()
             if row is None:
                 pending.append(f)
                 continue
-            # Never overwrite, restore or attach plans to existing records.
+            # Only recognize the exact original fixture name and matching first plan.
+            # Preserve all other child fields, subsequent plan versions and activity history.
             existing = storage.dec(row["payload"])
-            plans = c.execute("SELECT payload FROM support_plans WHERE child_id=? ORDER BY version", (row["id"],)).fetchall()
-            if row["archived"] or existing != f["child"] or len(plans) != 1 or storage.dec(plans[0]["payload"]) != f["support"]:
-                raise SystemExit(f"{f['code']} は既存・変更済み・削除済みデータと重複します。安全のため全件中止しました。")
-            skipped.append(f["code"])
+            first = c.execute("SELECT payload FROM support_plans WHERE child_id=? AND version=1", (row["id"],)).fetchone()
+            name = existing.get("name")
+            if row["archived"] or not first or storage.dec(first["payload"]) != f["support"] or name not in (LEGACY_NAMES[f["code"]], f["child"]["name"]):
+                raise SystemExit(f"{f['code']} は未確認・削除済みデータと重複します。安全のため全件中止しました。")
+            if name == LEGACY_NAMES[f["code"]]:
+                existing["name"] = f["child"]["name"]
+                renamed.append((f["code"],row["id"],existing))
+            else:
+                skipped.append(f["code"])
         if apply:
             stamp = storage.now()
+            for code,cid,payload in renamed:
+                c.execute("UPDATE children SET payload=?,updated_at=? WHERE id=?", (storage.enc(payload),stamp,cid))
             for f in pending:
                 cid = c.execute("INSERT INTO children(code,payload,created_by,created_at,updated_at) VALUES(?,?,?,?,?)",
                     (f["code"],storage.enc(f["child"]),uid,stamp,stamp)).lastrowid
                 c.execute("INSERT INTO support_plans(child_id,version,payload,author_id,created_at) VALUES(?,?,?,?,?)",
                     (cid,1,storage.enc(f["support"]),uid,stamp))
-        print(("登録完了" if apply else "プレビュー（DB変更なし）") + f": 新規 {len(pending)} 人・計画 {len(pending)} 件 / 登録済み {len(skipped)} 人")
+        print(("登録完了" if apply else "プレビュー（DB変更なし）") + f": 新規 {len(pending)} 人・計画 {len(pending)} 件 / 氏名更新 {len(renamed)} 人 / 登録済み {len(skipped)} 人")
+        rename_codes = {r[0] for r in renamed}
         for f in FIXTURES:
-            print(f"{f['code']}  {f['child']['name']}  {f['child']['grade']}  {'登録済み' if f['code'] in skipped else ('登録' if apply else '登録予定')}")
-    return len(pending), len(skipped)
+            state = "登録済み" if f["code"] in skipped else ("氏名更新" if f["code"] in rename_codes else "新規登録")
+            print(f"{f['code']}  {f['child']['name']}  {f['child']['grade']}  {state}")
+    return len(pending), len(skipped), len(renamed)
 
 def self_test():
     from cryptography.fernet import Fernet
@@ -435,12 +458,28 @@ def self_test():
         import storage
         storage.init_db()
         storage.create_user("fixture-admin",secrets.token_urlsafe(32),"admin")
-        assert seed(False) == (10,0)
+        assert seed(False) == (10,0,0)
         assert len(storage.all_children()) == 0
-        assert seed(True) == (10,0)
-        assert seed(True) == (0,10)
+        assert seed(True) == (10,0,0)
+        assert seed(True) == (0,10,0)
         children = storage.all_children()
         assert len(children) == 10
+        # Reproduce original registration and a subsequent staff edit.
+        old_ids = {ch["code"]:ch["id"] for ch in children}
+        with storage.conn() as c:
+            for ch in children:
+                payload = dict(ch["data"])
+                payload["name"] = LEGACY_NAMES[ch["code"]]
+                if ch["code"] == "DEMO-001":
+                    payload["interests"] = "追記した架空の興味"
+                c.execute("UPDATE children SET payload=? WHERE id=?", (storage.enc(payload),ch["id"]))
+        assert seed(False) == (0,0,10)
+        assert seed(True) == (0,0,10)
+        assert seed(True) == (0,10,0)
+        children = storage.all_children()
+        assert {ch["code"]:ch["id"] for ch in children} == old_ids
+        assert next(ch for ch in children if ch["code"]=="DEMO-001")["data"]["interests"] == "追記した架空の興味"
+        assert all(ch["data"]["name"].endswith("【テスト】") for ch in children)
         for child in children:
             plan = storage.latest_support(child["id"])
             assert plan and plan["version"] == 1 and plan["data"]["domain_social"]
