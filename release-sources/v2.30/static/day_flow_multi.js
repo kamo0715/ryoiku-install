@@ -94,4 +94,19 @@
   form.addEventListener('input',e=>{if(e.target.matches('[data-minutes],[name="start_time"]'))updatePreview();});
   // Initial active plan stays included; server independently validates it.
   updateVisibility(true);
+  if(recovering){
+    const message=form.dataset.recoveryMessage||'';
+    const fields=[...form.elements];
+    let invalid=[];
+    if(message.includes('開始時刻'))invalid=fields.filter(x=>x.name==='start_time');
+    else if(message.includes('実施日'))invalid=fields.filter(x=>x.name==='event_date');
+    else if(message.includes('実施順'))invalid=fields.filter(x=>x.name?.startsWith('order_')&&!x.disabled);
+    else if(message.includes('開始元'))invalid=fields.filter(x=>x.name==='include_'+form.dataset.anchorId);
+    else if(message.includes('確認チェック'))invalid=fields.filter(x=>x.name===(form.elements.namedItem('audience')?.value==='agency'?'share_review':'child_review'));
+    else if(message.includes('活動名')&&message.includes('26文字'))invalid=fields.filter(x=>/child_(plan_.*_label|label)/.test(x.name||'')&&x.value.length>26);
+    else invalid=fields.filter(x=>!x.disabled&&x.validity&&!x.validity.valid);
+    for(const x of invalid){x.setAttribute('aria-invalid','true');for(let d=x.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;}
+    form.addEventListener('input',e=>e.target.removeAttribute('aria-invalid'));
+    if(invalid[0])requestAnimationFrame(()=>{invalid[0].focus({preventScroll:true});invalid[0].scrollIntoView({block:'center'});});
+  }
 })();
