@@ -1,0 +1,25 @@
+name: Verify fictional demo students
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/seed-demo-students.py'
+      - '.github/workflows/test-demo-students.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: cd docker-lan-v2.28 && ./prepare.sh
+      - name: Test fixture with real application storage and temporary DB
+        run: |
+          export PYTHONPATH="$PWD/docker-lan-v2.28/upload_to_domain_root/_private/app:$PWD/docker-lan-v2.28/upload_to_domain_root/_private/vendor"
+          python3 -m py_compile tools/seed-demo-students.py
+          python3 tools/seed-demo-students.py --self-test
