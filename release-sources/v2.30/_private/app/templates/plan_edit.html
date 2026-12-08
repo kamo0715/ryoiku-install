@@ -19,4 +19,4 @@
 {% for key,label in [('source_goal','元の目標'),('program_link','活動との関係'),('check','確認ポイント')] %}
 <label>{{label}}<textarea name="goal_{{idx}}_{{key}}" rows="2">{{g[key]}}</textarea></label>{% endfor %}</div>{% endfor %}
 <label>確認した内容・修正理由<textarea name="review_note" rows="3">{{plan.review_note}}</textarea></label>
-<div class="actions"><button class="primary">修正内容を保存</button><a class="button secondary" href="/plans/{{plan.id}}">キャンセル</a></div></form>{% endblock %}
+<div class="actions"><button class="primary">修正内容を保存</button><a class="button secondary" href="/plans/{{plan.id}}">キャンセル</a></div></form><link rel="stylesheet" href="/static/day_flow_multi.css?v=2.30">{% endblock %}
