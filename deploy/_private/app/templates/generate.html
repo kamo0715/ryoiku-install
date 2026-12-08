@@ -11,14 +11,14 @@
 <a class="back" href="/children/{{child.id}}">← {{child.data.name}} の詳細へ</a>
 <div class="workflow-header">
 <p class="page-kicker">{{child.data.name}} の支援</p>
-<h1>カリキュラムを作る</h1>
-<p>最初に作りたいものを選び、活動内容を入力します。</p>
+<h1>活動・1日の予定を作る</h1>
+<p>上の利用者名を確認し、作りたいものを選んでください。</p>
 </div>
 {% if not sup %}<div class="notice warn"><strong>個別支援計画がまだありません。</strong> 活動は作成できますが、正式な支援目標との照合が必要です。 <a href="/children/{{child.id}}/support/new">個別支援計画を入力する</a></div>{% endif %}
 <div class="workflow-switcher" role="group" aria-label="作りたいものを選択">
-<button type="button" class="workflow-choice" data-workflow-choice="batch" aria-pressed="true" aria-controls="flow-mode-batch"><strong>複数まとめて作る</strong><small>新しい活動を2〜8件</small></button>
-<button type="button" class="workflow-choice" data-workflow-choice="single" aria-pressed="false" aria-controls="flow-mode-single"><strong>1件だけ作る</strong><small>新しい活動を1件</small></button>
-<button type="button" class="workflow-choice" data-workflow-choice="saved" aria-pressed="false" aria-controls="flow-mode-saved"><strong>保存済みを使う</strong><small>既存の活動を組み合わせる</small></button>
+<button type="button" class="workflow-choice" data-workflow-choice="single" aria-pressed="true" aria-controls="flow-mode-single"><strong>1件だけ作る</strong><small>新しい活動を1件</small></button>
+<button type="button" class="workflow-choice" data-workflow-choice="batch" aria-pressed="false" aria-controls="flow-mode-batch"><strong>複数まとめて作る</strong><small>新しい活動を2〜8件</small></button>
+<button type="button" class="workflow-choice" data-workflow-choice="saved" aria-pressed="false" aria-controls="flow-mode-saved"><strong>1日の流れを作る</strong><small>保存済みの活動から予定表を作る</small></button>
 </div>
 <div class="workflow-panel" id="flow-mode-batch" data-workflow-panel="batch">
 <section class="panel stack" aria-labelledby="batch-generate-title">
@@ -73,9 +73,9 @@
 <div id="category_hint" class="notice" hidden><strong>活動分類のヒント：</strong><span id="category_hint_text">詳細な活動を選択してください。</span><p class="muted">分類は活動を探しやすくする便宜的なもので、5領域との関連は本人の個別支援計画に基づいて判断します。</p></div>
 <label id="custom_wrap">自由入力の活動ジャンル名<input name="custom_activity" value="{{vals.get('custom_activity','')}}" id="custom_activity" maxlength="80" placeholder="例：防災訓練・水遊び・買い物練習"></label>
 <label id="edition_wrap">Minecraftの種類（任意）<input name="edition" maxlength="2000" value="{{vals.get('edition','')}}" placeholder="例：教育版、Java版、統合版"></label>
-<div class="form-heading"><h2>2. 時間とテーマを決める</h2></div>
+<div class="form-heading"><h2>2. 活動時間とテーマ</h2></div>
 <div class="two"><label>今回の活動テーマ<input name="theme" maxlength="2000" value="{{vals.get('theme','')}}" placeholder="空欄なら活動案をAIが提案"></label>
-<label>活動時間 <span class="required">必須</span><input name="duration" type="number" min="15" max="180" value="{{vals.get('duration','45') if recovery=='single' else '45'}}" required></label>
+<label>活動時間（分） <span class="required">必須</span><input name="duration" type="number" min="15" max="180" value="{{vals.get('duration','45') if recovery=='single' else '45'}}" required></label>
 </div><details class="advanced-options"><summary>人数・場所・材料・配慮を設定（任意）</summary><div class="two"><label>参加人数・形式<input name="group_size" maxlength="2000" value="{{vals.get('group_size','')}}" placeholder="例：個別・小集団3人"></label>
 <label>活動場所<input name="activity_place" maxlength="2000" value="{{vals.get('activity_place','')}}" placeholder="例：プレイルーム・屋外・調理室"></label></div>
 <label>利用可能な材料・機材<input name="available_materials" maxlength="2000" value="{{vals.get('available_materials','')}}" placeholder="例：画用紙、工作道具、タブレット、タイマー"></label>
@@ -92,7 +92,7 @@
 </details>
 {% endif %}
 <section class="stack" aria-label="生成後の画面">
-<h2>作成した後は？</h2>
+<h2>3. 作成後の操作を選ぶ</h2>
 <label class="check"><input type="radio" name="after_generate" value="day_flow" {% if vals.get('after_generate','day_flow')=='day_flow' %}checked{% endif %}><span><strong>1日の流れを作る</strong><small>作成した計画を自動選択し、同じ利用者の他の活動も追加できます。日付・時間・休憩・出力形式を確認してPDF等を生成します。</small></span></label>
 <label class="check"><input type="radio" name="after_generate" value="detail" {% if recovery=='single' and vals.get('after_generate')!='day_flow' %}checked{% endif %}><span>活動の内容を確認・編集する</span></label>
 </section>
@@ -118,7 +118,7 @@
 </div>
 {% endfor %}
 </div>
-<div class="notice" id="curriculum-multi-status" role="status" aria-live="polite">活動を選択してください（最大{{max_day_plans}}件）。</div>
+<div class="notice" id="curriculum-multi-status" role="status" aria-live="polite">使う活動を選んでください（最大{{max_day_plans}}件）。</div>
 <div class="workflow-submit"><button class="primary full" type="submit" id="curriculum-multi-submit">選んだ活動で1日の流れへ</button></div>
 </form>
 <p class="muted">他の利用者の活動は選べません。関係機関用には職員確認済みの活動だけを使用できます。</p>
@@ -128,6 +128,6 @@
 </div>
 <script src="/static/generate_multi_select.js" defer></script>
 <script src="/static/generate_batch.js?v=2.27" defer></script>
-<script src="/static/curriculum_workflow.js?v=2.27" defer></script>
+<script src="/static/curriculum_workflow.js?v=2.31" defer></script>
 <script src="/static/curriculum_recovery.js?v=2.27" defer></script>
 {% endblock %}

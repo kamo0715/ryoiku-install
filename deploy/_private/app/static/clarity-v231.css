@@ -1,0 +1,87 @@
+/* v2.31: calmer, accessible, task-first workspace. System theme, no stored preference. */
+:root{
+  color-scheme:light;--bg:#f4f6f9;--surface:#fff;--surface-2:#edf2f6;--ink:#182a39;--muted:#465c6c;
+  --accent:#155b70;--accent-strong:#10485b;--accent-soft:#e0eff3;--line:#c8d4dc;
+  --focus:#a74700;--danger:#a1262c;--success:#196648;--warning-bg:#fff3d9;--warning-ink:#694500;
+  --ui-fill:#155b70;--ui-fill-hover:#10485b;--ui-on-fill:#fff;--ui-field:#869cab;--ui-shadow:0 2px 8px #21384a09;
+  --work-radius:14px;--radius:14px;--shadow:var(--ui-shadow);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;--bg:#111b26;--surface:#1b2935;--surface-2:#253745;--ink:#edf5fa;--muted:#b9cbd7;
+    --accent:#9cdaed;--accent-strong:#b9e8f5;--accent-soft:#284657;--line:#41596a;
+    --focus:#ffc17a;--danger:#ffb6b6;--success:#17664e;--warning-bg:#49371d;--warning-ink:#ffe6a9;
+    --ui-fill:#16617a;--ui-fill-hover:#1a6c87;--ui-on-fill:#fff;--ui-field:#7793a5;--ui-shadow:0 2px 8px #0002;
+  }
+}
+.theme-info{font-size:.82rem;color:var(--muted);margin:.4rem .65rem;overflow-wrap:anywhere}
+.theme-dark{display:none}
+@media(prefers-color-scheme:dark){.theme-light{display:none}.theme-dark{display:inline}}
+body{font-size:1rem;line-height:1.7}
+.workspace-shell{max-inline-size:1060px}
+.workspace-shell h1{font-size:clamp(1.65rem,1.3rem + 1vw,2.15rem)}
+.workspace-shell h2{font-size:1.23rem}
+.workspace-shell .page-kicker{font-size:.85rem;font-weight:600}
+.workspace-shell .muted,.workspace-shell small{color:var(--muted)}
+.workspace-shell label{font-size:.98rem;line-height:1.55}
+.workspace-shell label small{font-size:.86rem;line-height:1.6;margin-block:.25rem}
+.workspace-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea,select){border-color:var(--ui-field);font-size:1rem;min-block-size:48px}
+.workspace-shell :is(input,textarea,select)[aria-invalid=true]{border-color:var(--danger);outline:2px solid var(--danger)}
+.workspace-shell :is(.button,button){min-block-size:48px}
+.workspace-shell .check{min-block-size:48px;align-items:flex-start;gap:.75rem}
+.workspace-shell input:is([type=checkbox],[type=radio]){inline-size:21px;block-size:21px;flex:none;accent-color:var(--ui-fill)}
+.primary,.primary:hover,.stepnum,.step-bubble,.batch-number,.workspace-nav .brand-mark,.task-main .task-symbol{background:var(--ui-fill);color:var(--ui-on-fill)}
+.primary:hover{background:var(--ui-fill-hover)}
+.secondary{background:var(--surface-2);color:var(--accent-strong);border-color:var(--ui-field)}
+.secondary:hover{background:var(--accent-soft);color:var(--accent-strong)}
+.notice{border-color:var(--line)}
+.day-plan-block,.day-step{border-color:var(--line)}
+.day-plan-block:has([data-day-include]:checked){border-color:var(--accent)}
+#day-flow-form [aria-invalid=true],.input-error[aria-invalid=true]{outline-color:var(--danger)}
+.panel,.center-card,.card{box-shadow:var(--ui-shadow)}
+.clarity-tasks{grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.clarity-tasks .task-card{display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;gap:.22rem .85rem;min-block-size:112px;padding:1rem 2.2rem 1rem 1rem;align-content:center}
+.clarity-tasks .task-symbol{grid-row:1/3;align-self:center}
+.clarity-tasks .task-card strong{font-size:1.08rem;line-height:1.45}
+.clarity-tasks .task-card small{grid-column:2;line-height:1.55;font-size:.9rem}
+.clarity-tasks .task-arrow{inset-block-start:50%;transform:translateY(-50%)}
+.clarity-tasks .task-main{border:2px solid var(--accent);background:var(--accent-soft)}
+.roster-row{padding:.85rem .5rem;min-block-size:76px}
+.roster-row:hover,.roster-row:focus-visible{background:var(--accent-soft)}
+.roster-open{font-size:.9rem;white-space:normal;text-align:end}
+.roster-info strong{font-size:1.08rem}
+.roster-avatar{font-size:1.3rem}
+.roster-top .filter{max-inline-size:100%;flex-basis:100%;margin-block-end:.65rem}
+.roster-top{gap:.4rem}
+.workflow-switcher{gap:.55rem;margin-block:1rem}
+.workflow-choice{position:relative;min-block-size:88px;padding:.8rem;align-content:center}
+.workflow-choice[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:none}
+.workflow-choice[aria-pressed=true]::after{content:"選択中";display:block;margin-block-start:.4rem;color:var(--accent-strong);font-size:.78rem;font-weight:750}
+.workflow-choice small{font-size:.85rem}
+.step-nav a,.mobile-step-links a{color:var(--accent-strong);min-block-size:48px;border-color:var(--line)}
+.advanced-options>summary,.panel>summary{padding-block:.6rem;min-block-size:48px;font-weight:750;cursor:pointer}
+.advanced-options>summary::marker,.panel>summary::marker{color:var(--accent)}
+.duration-choices{display:flex;gap:.35rem;flex-wrap:wrap;margin-block:.4rem}
+.duration-choices button{min-block-size:44px!important;padding:.35rem .8rem;font-size:.88rem}
+.duration-choices button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.plain-steps{padding-inline-start:1.4rem}
+#day-flow-preview{position:relative;line-height:1.65}
+.export-actions>.primary{font-size:1rem}
+@media(max-width:700px){
+  .workspace-nav{gap:.35rem;padding:.65rem .9rem}
+  .workspace-nav .brand{font-size:1.03rem}
+  .workspace-nav .brand small{display:none}
+  .workspace-menu summary{min-block-size:44px}
+  .workspace-main-nav a{min-block-size:44px;font-size:.9rem;padding:.45rem .6rem}
+  .workspace-shell{padding-inline:.9rem}
+  .clarity-tasks{grid-template-columns:1fr;gap:.55rem}
+  .clarity-tasks .task-card{min-block-size:92px;grid-template-columns:44px minmax(0,1fr)}
+  .section-nav a{font-size:.9rem;min-block-size:48px}
+  .workflow-switcher{grid-template-columns:1fr;gap:.35rem}
+  .workflow-choice{min-block-size:60px;padding:.65rem .8rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .5rem}
+  .workflow-choice strong,.workflow-choice small{grid-column:1}
+  .workflow-choice[aria-pressed=true]::after{grid-column:2;grid-row:1/3;align-self:center;margin:0}
+  .roster-open{font-size:.77rem;max-inline-size:5.5rem}
+}
+@media(prefers-contrast:more){:root{--line:var(--ui-field)}}
+@media print{.duration-choices,.theme-info,.clarity-support-nav{display:none!important}body{background:white;color:black}}

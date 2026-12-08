@@ -10,5 +10,6 @@
     sections.forEach(panel => { panel.hidden = panel.dataset.workflowPanel !== key; });
   };
   buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.workflowChoice)));
-  show('batch');
+  const initial = document.getElementById('curriculum-recovery')?.dataset.recoveryMode || new URLSearchParams(location.search).get('mode');
+  show(isValid(initial) ? initial : 'single');
 })();

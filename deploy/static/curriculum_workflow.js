@@ -11,5 +11,5 @@
   };
   buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.workflowChoice)));
   const initial = document.getElementById('curriculum-recovery')?.dataset.recoveryMode || new URLSearchParams(location.search).get('mode');
-  show(isValid(initial) ? initial : 'batch');
+  show(isValid(initial) ? initial : 'single');
 })();
