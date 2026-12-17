@@ -3,15 +3,17 @@
 <div class="student-identity"><span class="roster-avatar student-avatar" aria-hidden="true">{{(child.data.name or '利')[:1]}}</span><div><p class="page-kicker">利用者情報 ・ {{child.code}}</p><h1>{{child.data.name}}</h1><p class="muted">{{child.data.grade or '学年未設定'}}　{{child.data.age_band or ''}}</p></div></div>
 <nav class="section-nav" aria-label="利用者情報の切り替え" data-section-nav><a href="#today" data-section-link="today">今日の支援</a><a href="#support" data-section-link="support">個別支援計画</a><a href="#curricula" data-section-link="curricula">活動の履歴</a><a href="#profile" data-section-link="profile">基本情報</a></nav>
 <section id="today" class="workspace-section" data-workspace-section aria-labelledby="today-heading">
-{% if child.code in ["DEMO-001","DEMO-002","DEMO-003","DEMO-004","DEMO-005","DEMO-006","DEMO-007","DEMO-008","DEMO-009","DEMO-010"] and (child.data.name or "").endswith("【テスト】") %}<p><a class="button secondary" href="/children/{{child.id}}/demo-day-flow">テスト用・登録済みの1日の流れを見る</a></p>{% endif %}
-<h2 id="today-heading" tabindex="-1">今日の支援</h2><p class="muted">何をしますか？　下の4つから選んでください。</p>
+
+<h2 id="today-heading" tabindex="-1">今日の支援</h2><p class="muted">今日することを選んでください。</p>
 <div class="task-grid clarity-tasks">
-<a class="task-card task-main" href="/children/{{child.id}}/generate?mode=single"><span class="task-symbol" aria-hidden="true">1</span><strong>活動を1件作る</strong><small>活動内容と時間を選んで、計画を作成</small><span class="task-arrow" aria-hidden="true">›</span></a>
+<a class="task-card task-main" href="/children/{{child.id}}/generate?mode=single"><span class="task-symbol" aria-hidden="true">1</span><strong>活動を1件作る</strong><small>初めての方はこちら。順番に入力できます。</small><span class="task-arrow" aria-hidden="true">›</span></a>
 <a class="task-card" href="/children/{{child.id}}/generate?mode=batch"><span class="task-symbol" aria-hidden="true">＋</span><strong>活動をまとめて作る</strong><small>新しい活動を2〜8件作り、予定表へ</small><span class="task-arrow" aria-hidden="true">›</span></a>
-<a class="task-card" href="/children/{{child.id}}/generate?mode=saved"><span class="task-symbol" aria-hidden="true">▤</span><strong>1日の流れを作る</strong><small>保存済みの活動から予定表を作成・出力</small><span class="task-arrow" aria-hidden="true">›</span></a>
+<a class="task-card" href="/children/{{child.id}}/generate?mode=saved"><span class="task-symbol" aria-hidden="true">▤</span><strong>1日の流れを作る</strong><small>すでに作った活動を選び、PDFなどで出力</small><span class="task-arrow" aria-hidden="true">›</span></a>
 <a class="task-card" href="/children/{{child.id}}/handoff"><span class="task-symbol" aria-hidden="true">↻</span><strong>引き継ぎを確認・記録</strong><small>現在の進捗と次回することを共有</small><span class="task-arrow" aria-hidden="true">›</span></a>
 </div>
+{% if child.code in ["DEMO-001","DEMO-002","DEMO-003","DEMO-004","DEMO-005","DEMO-006","DEMO-007","DEMO-008","DEMO-009","DEMO-010"] and (child.data.name or "").endswith("【テスト】") %}<p><a class="button secondary" href="/children/{{child.id}}/demo-day-flow">テスト用・登録済みの1日の流れを見る</a></p>{% endif %}
 {% if not supports %}<div class="notice warn">個別支援計画がまだ登録されていません。活動案は作成できますが、正式な目標との照合が必要です。 <a href="/children/{{child.id}}/support/new">計画を登録する</a></div>{% endif %}
+<div class="quick-support"><a class="button secondary" href="#support" data-section-jump="support">個別支援計画を確認する</a><a class="button secondary" href="#curricula" data-section-jump="curricula">作成済みの活動を見る</a></div>
 <section class="panel handoff-overview" aria-labelledby="handoff-heading"><div class="topline small"><div><p class="page-kicker">最新の記録</p><h2 id="handoff-heading">引き継ぎ情報</h2></div><a class="button secondary" href="/children/{{child.id}}/handoff">{{'引き継ぎを見る・更新' if handoff else '引き継ぎを記録'}}</a></div>
 {% if handoff %}<p class="handoff-byline">最終更新 {{handoff.updated_jst}}（JST）・{{handoff.author_username}}　<span class="pill">{{handoff.state_label}}</span></p><div class="handoff-overview-grid"><div><h3>いま取り組んでいること</h3><p class="handoff-content">{{handoff.data.current_work or '記録なし'}}</p></div><div><h3>どこまで進んだか</h3><p class="handoff-content">{{handoff.data.progress or '記録なし'}}</p></div><div><h3>次回すること</h3><p class="handoff-content">{{handoff.data.next_step or '記録なし'}}</p></div></div><details class="advanced-options"><summary>配慮・申し送りを見る</summary><p class="handoff-content">{{handoff.data.support_notes or '記録なし'}}</p></details>
 {% else %}<p class="muted">まだ引き継ぎ情報がありません。ここに現在の取り組みと次回の予定が表示されます。</p>{% endif %}</section>

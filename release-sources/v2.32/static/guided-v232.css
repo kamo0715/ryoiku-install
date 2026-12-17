@@ -1,0 +1,35 @@
+/* Guided forms: visible content without JS; only the active step is hidden/shown by JS. */
+.guided-stage{display:flex;flex-direction:column;gap:1rem;min-inline-size:0}
+.guided-stage .form-heading{margin-block:0}
+.guided-stage > .panel{margin-block-end:.4rem}
+.guided-stage > :is(.advanced-options,.panel)>summary{overflow-wrap:anywhere}
+.guided-toolbar{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem;display:grid;gap:.7rem}
+.guided-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.guided-progress{font-weight:750;color:var(--ink);margin:0}
+.guided-progress-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.guided-progress-list li{display:flex;align-items:center;justify-content:center;text-align:center;gap:.3rem;min-block-size:44px;padding:.35rem;font-size:.82rem;border-radius:9px;background:var(--surface-2);color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.guided-progress-list li[aria-current=step]{background:var(--accent-soft);color:var(--accent-strong);border:2px solid var(--accent);font-weight:750}
+.guided-progress-list li[data-done]{color:var(--ink)}
+.guided-num{font-weight:800}
+.guided-controls{display:flex;align-items:stretch;gap:.6rem;flex-wrap:wrap;background:var(--surface);padding:.85rem;border:1px solid var(--line);border-radius:12px}
+.guided-controls button{flex:1;min-block-size:54px;font-size:1rem}
+.guided-controls button[data-next]{flex:2}
+.guided-summary{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:1rem;line-height:1.8;font-size:1rem}
+.guided-summary::before{content:'入力した内容';display:block;font-weight:750;color:var(--accent-strong);margin-bottom:.35rem}
+.guided-hint{font-size:.9rem;color:var(--muted);margin:0}
+.guided-toolbar .secondary{font-size:.86rem;padding:.35rem .7rem}
+.quick-support{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.15rem}
+.quick-support a{flex:1}
+.roster-top .filter{position:relative}
+.search-clear{margin-block:.4rem 0}
+[data-server-error]>p{margin:.4rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+[data-server-error]{border:2px solid var(--danger)!important}
+.guided-stage [aria-invalid=true]{outline:2px solid var(--danger);outline-offset:2px}
+@media(max-width:700px){
+  .guided-toolbar{padding:.75rem;gap:.5rem}
+  .guided-progress-list li{font-size:.76rem;padding:.3rem .2rem;flex-direction:column}
+  .guided-controls{padding:.65rem;gap:.4rem}
+  .guided-controls button{min-block-size:52px}
+  .quick-support a{flex-basis:100%}
+}
+@media print{.guided-toolbar,.guided-controls,.quick-support{display:none!important}}
